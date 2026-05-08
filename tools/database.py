@@ -62,13 +62,21 @@ def get_consent_status() -> dict:
     return {"has_consented": False}
 
 
-def log_audit(action: str, detail: str = ""):
+def log_audit(action: str, detail: any = ""):
     init_ethics_db()
+    if isinstance(detail, (dict, list)):
+        detail = json.dumps(detail)
     with _conn() as c:
         c.execute(
             "INSERT INTO audit_log (timestamp, action, detail) VALUES (?, ?, ?)",
-            (datetime.utcnow().isoformat(), action, detail),
+            (datetime.utcnow().isoformat(), action, str(detail)),
         )
+
+
+def require_rate_limit(endpoint: str, max_calls: int = 100, window_seconds: int = 3600):
+    if not check_rate_limit(endpoint, max_calls, window_seconds):
+        from fastapi import HTTPException
+        raise HTTPException(status_code=429, detail="Rate limit exceeded")
 
 
 def check_rate_limit(endpoint: str, max_calls: int = 20, window_seconds: int = 3600) -> bool:
@@ -129,3 +137,19 @@ def delete_all_user_data():
     with _conn() as c:
         for table in ("consent", "audit_log", "drug_checks", "rate_limits"):
             c.execute(f"DELETE FROM {table}")
+
+
+def save_mood_session(level: str, score: float, summary: str, flagged_crisis: bool = False):
+    from tools.memory import save_mood_entry
+    save_mood_entry(
+        user_message=summary,
+        mood_score=score,
+        mood_level=level,
+        summary=summary,
+        keywords_detected="crisis" if flagged_crisis else ""
+    )
+
+
+def get_mood_history(limit: int = 30):
+    from tools.memory import get_mood_history as _get_mh
+    return _get_mh(limit)

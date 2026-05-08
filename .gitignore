@@ -1,1 +1,10 @@
 .env
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.DS_Store
+node_modules/
+dist/
+output.log
+data/*.db
