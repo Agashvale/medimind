@@ -1,0 +1,119 @@
+@import url('https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&family=DM+Mono:wght@400;500&display=swap');
+
+:root {
+  --navy-900: #060D18;
+  --navy-800: #0B1829;
+  --navy-700: #11243D;
+  --navy-600: #182F4F;
+  --navy-500: #1E3A5F;
+  --navy-400: #2A4F7A;
+
+  --blue-600: #1565C0;
+  --blue-500: #1976D2;
+  --blue-400: #2196F3;
+  --blue-100: #E3F2FD;
+  --blue-50:  #F0F7FF;
+
+  --surface:   #FFFFFF;
+  --surface-2: #F7F9FC;
+  --surface-3: #EEF2F7;
+  --bg:        #EFF2F7;
+
+  --border:   #DDE3EE;
+  --border-2: #C5CFE0;
+
+  --green-700: #1B5E20;
+  --green-500: #2E7D32;
+  --green-100: #E8F5E9;
+  --red-700:   #B71C1C;
+  --red-500:   #C62828;
+  --red-100:   #FFEBEE;
+  --amber-700: #E65100;
+  --amber-100: #FFF3E0;
+
+  --text-primary:   #0B1829;
+  --text-secondary: #334E68;
+  --text-tertiary:  #627D98;
+  --text-muted:     #9AA5B4;
+  --text-inverse:   #FFFFFF;
+
+  --font-display: 'Libre Baskerville', Georgia, serif;
+  --font-sans:    'DM Sans', system-ui, sans-serif;
+  --font-mono:    'DM Mono', 'Courier New', monospace;
+
+  --r-xs:   4px;
+  --r-sm:   8px;
+  --r-md:   12px;
+  --r-lg:   16px;
+  --r-xl:   24px;
+  --r-full: 9999px;
+
+  --shadow-xs: 0 1px 2px rgba(6,13,24,0.05);
+  --shadow-sm: 0 1px 3px rgba(6,13,24,0.08), 0 1px 2px rgba(6,13,24,0.04);
+  --shadow-md: 0 4px 16px rgba(6,13,24,0.10), 0 2px 4px rgba(6,13,24,0.04);
+  --shadow-lg: 0 16px 48px rgba(6,13,24,0.14), 0 4px 8px rgba(6,13,24,0.06);
+  --shadow-xl: 0 32px 80px rgba(6,13,24,0.18);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  font-family: var(--font-sans);
+  background: var(--bg);
+  color: var(--text-primary);
+  line-height: 1.5;
+  min-height: 100vh;
+}
+
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-2); border-radius: var(--r-full); }
+::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+h1, h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.2; }
+h1 { font-size: 28px; }
+h2 { font-size: 22px; }
+h3 { font-size: 17px; }
+p  { line-height: 1.7; }
+
+.label {
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.mono { font-family: var(--font-mono); font-size: 12px; }
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.4; }
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes dotBounce {
+  0%, 80%, 100% { transform: scale(0.7); opacity: 0.4; }
+  40%           { transform: scale(1);   opacity: 1; }
+}
+
+.animate-fade-up { animation: fadeUp 0.35s ease forwards; }
+.animate-fade-in { animation: fadeIn 0.25s ease forwards; }

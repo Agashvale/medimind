@@ -1,0 +1,98 @@
+drug1,drug2,severity,description
+warfarin,aspirin,major,Increased bleeding risk. Combined anticoagulant and antiplatelet effect significantly raises hemorrhage risk throughout the body.
+warfarin,ibuprofen,major,NSAIDs inhibit platelet function and displace warfarin from protein binding sites; significantly elevated INR and bleeding risk.
+warfarin,naproxen,major,Similar to ibuprofen — elevated bleeding risk and INR instability; avoid unless closely monitored.
+warfarin,acetaminophen,moderate,High-dose acetaminophen (>2g/day) may enhance anticoagulant effect; monitor INR closely.
+warfarin,fluconazole,major,Fluconazole inhibits CYP2C9 causing significantly elevated warfarin levels; close INR monitoring required.
+warfarin,amiodarone,major,Amiodarone potently inhibits warfarin metabolism (CYP2C9/3A4) leading to dangerously elevated INR; reduce warfarin dose.
+warfarin,metronidazole,major,Metronidazole inhibits CYP2C9 causing elevated warfarin levels and major bleeding risk.
+warfarin,simvastatin,minor,Simvastatin may modestly potentiate warfarin effect; monitor INR periodically.
+warfarin,vitamin_k,minor,Vitamin K antagonizes warfarin effect; consistent dietary intake recommended to maintain stable INR.
+warfarin,clarithromycin,major,Clarithromycin inhibits CYP3A4/CYP2C9 causing significantly elevated warfarin levels; hemorrhage risk.
+warfarin,rifampin,major,Rifampin is a potent CYP inducer that drastically reduces warfarin efficacy; much higher doses needed with careful monitoring.
+warfarin,ciprofloxacin,moderate,Ciprofloxacin inhibits warfarin metabolism (CYP1A2) increasing INR; close monitoring required.
+warfarin,alcohol,moderate,Chronic alcohol use induces CYP2C9 reducing warfarin effect; acute intoxication can increase bleeding risk.
+warfarin,phenytoin,moderate,Complex bidirectional interaction; initial INR increase then decrease as phenytoin induces warfarin metabolism.
+warfarin,omeprazole,minor,Omeprazole mildly inhibits CYP2C9 causing modest warfarin potentiation; INR monitoring advisable.
+aspirin,ibuprofen,moderate,Ibuprofen may block aspirin's irreversible antiplatelet effect on COX-1 if taken before aspirin; take aspirin first.
+aspirin,clopidogrel,minor,Dual antiplatelet therapy increases bleeding risk but is clinically used (dual antiplatelet therapy) with careful monitoring.
+aspirin,prednisone,moderate,Combined NSAID and corticosteroid use significantly increases risk of GI ulceration and bleeding.
+aspirin,methotrexate,major,Aspirin reduces renal methotrexate clearance causing potentially severe toxicity; avoid combination.
+aspirin,acetaminophen,safe,Generally safe combination; different mechanisms allow combined use at standard doses for additive analgesia.
+ibuprofen,lisinopril,moderate,NSAIDs can reduce antihypertensive efficacy of ACE inhibitors and impair renal function; monitor BP and creatinine.
+ibuprofen,metformin,moderate,NSAIDs may impair renal function affecting metformin clearance; lactic acidosis risk especially in renal impairment.
+ibuprofen,lithium,major,NSAIDs reduce renal lithium clearance causing potentially toxic lithium accumulation; monitor levels.
+ibuprofen,prednisone,moderate,Increased GI ulceration and bleeding risk with combined NSAID and corticosteroid use.
+ibuprofen,furosemide,moderate,NSAIDs can antagonize diuretic effect and worsen renal function; use minimal duration.
+ibuprofen,acetaminophen,minor,Generally compatible; different mechanisms allow combined use at recommended doses.
+naproxen,lisinopril,moderate,NSAIDs reduce ACE inhibitor antihypertensive efficacy; monitor blood pressure closely.
+naproxen,lithium,major,Naproxen reduces lithium excretion; lithium toxicity risk — monitor levels carefully.
+naproxen,warfarin,major,Naproxen displaces warfarin from binding sites and impairs platelet function; significant bleeding risk.
+metformin,contrast_dye,major,IV contrast media can cause acute kidney injury leading to metformin-associated lactic acidosis; hold metformin 48h before/after.
+metformin,alcohol,moderate,Chronic alcohol use increases lactic acidosis risk with metformin by impairing hepatic lactate metabolism.
+metformin,prednisone,moderate,Corticosteroids cause hyperglycemia, directly antagonizing metformin's glucose-lowering effect; monitor blood sugar.
+lisinopril,potassium,moderate,ACE inhibitors can cause hyperkalemia; potassium supplementation requires close serum potassium monitoring.
+lisinopril,spironolactone,major,Combination causes dangerous hyperkalemia; routine ECG and frequent potassium monitoring essential.
+lisinopril,enalapril,major,Duplicate ACE inhibitor therapy provides no benefit and significantly increases hypotension and renal impairment risk.
+lisinopril,lithium,major,ACE inhibitors reduce renal lithium clearance leading to lithium toxicity; monitor levels closely.
+simvastatin,amiodarone,major,Amiodarone inhibits simvastatin metabolism (CYP3A4) causing greatly elevated statin levels; myopathy and rhabdomyolysis risk.
+simvastatin,clarithromycin,major,Clarithromycin strongly inhibits CYP3A4 causing greatly elevated simvastatin; rhabdomyolysis risk — suspend statin during therapy.
+simvastatin,fluconazole,major,Fluconazole inhibits CYP3A4 causing elevated simvastatin; rhabdomyolysis risk.
+simvastatin,gemfibrozil,major,Gemfibrozil inhibits statin metabolism causing dramatically elevated simvastatin levels; rhabdomyolysis. Contraindicated.
+simvastatin,niacin,moderate,High-dose niacin (>1g/day) combined with simvastatin significantly increases myopathy risk.
+atorvastatin,clarithromycin,major,CYP3A4 inhibition causes elevated atorvastatin; myopathy and rhabdomyolysis risk — suspend statin during macrolide course.
+atorvastatin,rifampin,moderate,Rifampin strongly induces CYP3A4 reducing atorvastatin efficacy by up to 80%; consider alternative statin.
+atorvastatin,gemfibrozil,major,Gemfibrozil inhibits atorvastatin metabolism; significantly elevated statin levels and rhabdomyolysis risk.
+atorvastatin,niacin,major,High-dose niacin combined with atorvastatin significantly increases risk of myopathy and rhabdomyolysis.
+amlodipine,simvastatin,moderate,Amlodipine inhibits CYP3A4 increasing simvastatin exposure by ~77%; limit simvastatin to 20mg/day with amlodipine.
+clopidogrel,omeprazole,moderate,Omeprazole inhibits CYP2C19 reducing clopidogrel activation and antiplatelet effect by up to 47%.
+clopidogrel,aspirin,minor,Dual antiplatelet therapy increases bleeding risk; clinically used post-ACS with GI protection.
+clopidogrel,naproxen,moderate,Combined antiplatelet and NSAID use significantly increases GI bleeding risk.
+ssri,tramadol,major,Serotonin syndrome risk — both increase serotonergic activity; potentially life-threatening with agitation, hyperthermia, rigidity.
+ssri,maoi,major,Potentially fatal serotonin syndrome; absolute contraindication — minimum 14-day washout between agents required.
+ssri,lithium,moderate,Combined serotonergic effect increases serotonin syndrome risk; monitor for tremor, confusion, fever.
+sertraline,tramadol,major,Sertraline potentiates serotonergic effect of tramadol; serotonin syndrome and seizure risk.
+sertraline,sumatriptan,moderate,Combined SSRI and triptan use may cause serotonin syndrome; use with caution and monitor symptoms.
+sertraline,maoi,major,Fatal serotonin syndrome risk — contraindicated within 14 days of any MAOI.
+fluoxetine,tramadol,major,Fluoxetine is a potent CYP2D6 inhibitor elevating tramadol levels and increasing serotonergic activity; serotonin syndrome risk.
+fluoxetine,codeine,moderate,CYP2D6 inhibition by fluoxetine reduces codeine conversion to morphine; analgesic effect reduced.
+fluoxetine,tamoxifen,major,Fluoxetine inhibits CYP2D6 reducing conversion of tamoxifen to active metabolite endoxifen; treatment failure risk in breast cancer.
+fluoxetine,alprazolam,moderate,Fluoxetine modestly inhibits CYP3A4 increasing alprazolam levels; enhanced sedation risk.
+amoxicillin,warfarin,minor,Broad-spectrum antibiotics alter gut flora affecting vitamin K production; monitor INR during prolonged courses.
+ciprofloxacin,warfarin,moderate,Ciprofloxacin inhibits warfarin metabolism (CYP1A2); elevated INR and bleeding risk.
+ciprofloxacin,theophylline,major,Ciprofloxacin markedly inhibits theophylline metabolism (CYP1A2) causing toxicity; narrow therapeutic index drug.
+ciprofloxacin,tizanidine,major,Ciprofloxacin dramatically increases tizanidine plasma levels via CYP1A2 inhibition; severe hypotension, bradycardia, and sedation.
+clarithromycin,simvastatin,major,CYP3A4 inhibition raises statin levels dramatically; suspend simvastatin during clarithromycin course.
+clarithromycin,warfarin,major,CYP3A4/2C9 inhibition causes elevated warfarin levels; close INR monitoring and warfarin dose reduction required.
+metronidazole,alcohol,major,Disulfiram-like reaction: severe nausea, vomiting, flushing, tachycardia; avoid alcohol during and 48h after metronidazole.
+metronidazole,warfarin,major,CYP2C9 inhibition causes significantly elevated warfarin levels; serious bleeding risk.
+prednisone,insulin,moderate,Corticosteroids raise blood glucose antagonizing insulin effect; dose adjustment and close glucose monitoring required.
+prednisone,nsaids,moderate,Increased GI ulceration and bleeding risk with combined corticosteroid and NSAID use.
+digoxin,amiodarone,major,Amiodarone doubles digoxin levels via P-glycoprotein and renal clearance inhibition; digoxin toxicity risk — reduce dose by 50%.
+digoxin,verapamil,major,Verapamil elevates digoxin levels and slows AV conduction; serious bradycardia and heart block risk.
+digoxin,furosemide,moderate,Furosemide-induced hypokalemia and hypomagnesemia increase digoxin toxicity risk.
+digoxin,clarithromycin,major,Clarithromycin inhibits P-glycoprotein raising digoxin to toxic levels; life-threatening arrhythmia risk.
+theophylline,ciprofloxacin,major,Ciprofloxacin inhibits theophylline metabolism (CYP1A2); toxicity with narrow therapeutic window — seizures, arrhythmias.
+theophylline,erythromycin,major,Erythromycin inhibits theophylline metabolism; theophylline toxicity including seizures and cardiac arrhythmias.
+phenytoin,oral_contraceptives,major,Phenytoin induces CYP3A4/2C9 reducing contraceptive hormone levels; alternative contraception required.
+rifampin,oral_contraceptives,major,Rifampin is a strong inducer dramatically reducing contraceptive hormone levels; backup contraception mandatory.
+rifampin,warfarin,major,Rifampin enzyme induction markedly reduces warfarin effect; much higher warfarin doses needed with careful monitoring.
+sildenafil,nitroglycerin,major,ABSOLUTE CONTRAINDICATION — combined PDE5 inhibitor and nitrate causes severe potentially fatal hypotension. Never co-administer.
+sildenafil,isosorbide,major,ABSOLUTE CONTRAINDICATION — any nitrate combined with PDE5 inhibitor causes severe hypotension; do not use within 24-48h.
+lithium,hydrochlorothiazide,major,Thiazide diuretics reduce renal lithium clearance; lithium levels can double causing serious toxicity.
+lithium,furosemide,moderate,Loop diuretics can elevate lithium levels; monitor levels and signs of lithium toxicity.
+lithium,ibuprofen,major,NSAIDs reduce renal lithium clearance; significant lithium toxicity risk — fever, tremor, confusion.
+verapamil,metoprolol,major,Combined calcium channel blocker and beta-blocker cause additive AV node depression; severe bradycardia and heart block risk.
+diltiazem,atenolol,major,Diltiazem plus beta-blocker causes additive AV conduction slowing; bradycardia and complete heart block risk.
+levothyroxine,calcium,moderate,Calcium carbonate chelates levothyroxine reducing absorption by up to 40%; take levothyroxine 4 hours before calcium.
+levothyroxine,iron,moderate,Ferrous sulfate chelates levothyroxine significantly reducing absorption; take 4 hours apart.
+levothyroxine,antacids,moderate,Aluminum/magnesium antacids reduce levothyroxine absorption; take levothyroxine 4 hours before antacids.
+alcohol,benzodiazepines,major,Additive CNS depression causes potentially fatal respiratory depression; absolutely avoid combination.
+alcohol,opioids,major,Synergistic CNS and respiratory depression; major cause of opioid overdose death — never combine.
+alcohol,acetaminophen,moderate,Chronic alcohol use (>3 drinks/day) induces CYP2E1 increasing toxic acetaminophen metabolite; hepatotoxicity risk.
+acetaminophen,alcohol,moderate,Chronic heavy alcohol use combined with acetaminophen causes serious hepatotoxicity; limit acetaminophen to 2g/day.
+omega3,aspirin,minor,Fish oil (omega-3) has mild antiplatelet activity; combined with aspirin may marginally increase bleeding time.
+calcium,iron,minor,Calcium supplements reduce iron absorption by competing for the same transport proteins; take 2 hours apart.
+vitamin_d,calcium,safe,Vitamin D enhances intestinal calcium absorption; beneficial and synergistic combination for bone health.
+magnesium,antibiotics,minor,Magnesium supplements reduce absorption of certain antibiotics (fluoroquinolones, tetracyclines); take 2 hours apart.
+ibuprofen,lisinopril,moderate,NSAIDs reduce ACE inhibitor antihypertensive effect and can worsen renal function; avoid or monitor carefully.
