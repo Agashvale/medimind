@@ -1,15 +1,33 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
-import { Brain, Mic, MicOff, Send, Trash2 } from 'lucide-react'
+import { motion, AnimatePresence } from 'framer-motion'
 import {
-  ResponsiveContainer, LineChart, Line,
+  Brain,
+  Mic,
+  MicOff,
+  Send,
+  Trash2,
+  Volume2,
+  VolumeX,
+  Sparkles,
+  History,
+  TrendingUp,
+  TrendingDown,
+  Minus,
+  Calendar,
+  AlertCircle,
+  Phone
+} from 'lucide-react'
+import {
+  ResponsiveContainer, AreaChart, Area,
   XAxis, YAxis, Tooltip,
 } from 'recharts'
+import DOMPurify from 'dompurify'
 import { sendChat, postTranscribe, getMoodHistory, deleteMoodHistory, getWeeklyReport } from '../api'
 
 const MOOD_COLORS = {
-  GOOD: '#22C55E', NORMAL: '#22C55E',
+  GOOD: '#10B981', NORMAL: '#10B981',
   OKAY: '#F59E0B', CONCERN: '#F59E0B',
-  DISTRESSED: '#F97316', CRISIS: '#EF4444',
+  DISTRESSED: '#EF4444', CRISIS: '#B91C1C',
 }
 
 const QUICK_OPTS = [
@@ -22,35 +40,8 @@ const QUICK_OPTS = [
 
 const SESSION_TIMEOUT_MS = 30 * 60 * 1000
 
-const TREND_ARROW = { improving: '↑', declining: '↓', stable: '→' }
-const TREND_COLOR = { improving: '#22C55E', declining: '#F97316', stable: '#9AA5B4' }
-
-function QuickBtn({ label, onClick, disabled }) {
-  const [hov, setHov] = useState(false)
-  return (
-    <button
-      onClick={onClick}
-      disabled={disabled}
-      onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => setHov(false)}
-      style={{
-        padding: '5px 12px',
-        background: hov ? 'var(--blue-50)' : 'var(--surface-2)',
-        border: `1px solid ${hov ? 'var(--blue-400)' : 'var(--border)'}`,
-        borderRadius: 'var(--r-full)',
-        fontSize: '12px', fontWeight: 500,
-        color: hov ? 'var(--blue-600)' : 'var(--text-secondary)',
-        cursor: disabled ? 'not-allowed' : 'pointer',
-        opacity: disabled ? 0.5 : 1,
-        transition: 'all 0.15s',
-        whiteSpace: 'nowrap',
-        fontFamily: 'var(--font-sans)',
-      }}
-    >
-      {label}
-    </button>
-  )
-}
+const TREND_ICON = { improving: TrendingUp, declining: TrendingDown, stable: Minus }
+const TREND_COLOR = { improving: '#10B981', declining: '#EF4444', stable: '#64748B' }
 
 function MsgContent({ text }) {
   const html = text
@@ -60,23 +51,30 @@ function MsgContent({ text }) {
     .replace(/^#{1,3} (.+)/gm, '<strong>$1</strong>')
     .replace(/\n\n/g, '</p><p>')
     .replace(/\n/g, '<br/>')
+
+  const sanitizedHtml = DOMPurify.sanitize(`<p>${html}</p>`, {
+    ALLOWED_TAGS: ['p', 'strong', 'em', 'br'],
+    ALLOWED_ATTR: []
+  })
+
   return (
     <div
-      style={{ fontSize: '14px', lineHeight: 1.7 }}
-      dangerouslySetInnerHTML={{ __html: `<p>${html}</p>` }}
+      style={{ fontSize: '15px', lineHeight: 1.7 }}
+      dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
     />
   )
 }
 
 function TypingDots() {
   return (
-    <div style={{ display: 'flex', gap: '4px', padding: '6px 2px', alignItems: 'center' }}>
+    <div style={{ display: 'flex', gap: '5px', padding: '10px 4px', alignItems: 'center' }}>
       {[0, 1, 2].map(i => (
-        <div key={i} style={{
-          width: '6px', height: '6px', borderRadius: '50%',
-          background: 'var(--text-muted)',
-          animation: `dotBounce 1.2s ease ${i * 0.2}s infinite`,
-        }} />
+        <motion.div
+          key={i}
+          animate={{ scale: [0.7, 1.1, 0.7], opacity: [0.4, 1, 0.4] }}
+          transition={{ repeat: Infinity, duration: 1.2, delay: i * 0.2 }}
+          style={{ width: '7px', height: '7px', borderRadius: '50%', background: 'var(--blue-400)' }}
+        />
       ))}
     </div>
   )
@@ -96,10 +94,6 @@ export default function MindCheck({ statusData = null }) {
   const [weeklyReport, setWeeklyReport] = useState(null)
   const [sessionEnded, setSessionEnded] = useState(false)
   const [inputFocused, setInputFocused] = useState(false)
-  const [sendHov, setSendHov]           = useState(false)
-  const [clearHov, setClearHov]         = useState(false)
-  const [clearHistHov, setClearHistHov] = useState(false)
-  const [micHov, setMicHov]             = useState(false)
 
   const bottomRef       = useRef(null)
   const mediaRecRef     = useRef(null)
@@ -108,7 +102,6 @@ export default function MindCheck({ statusData = null }) {
 
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }) }, [messages, loading])
 
-  // Session timeout — starts on first message, resets on each subsequent message
   const resetSessionTimer = useCallback(() => {
     clearTimeout(sessionTimerRef.current)
     sessionTimerRef.current = setTimeout(() => {
@@ -153,13 +146,12 @@ export default function MindCheck({ statusData = null }) {
     const msg = (text ?? input).trim()
     if (!msg || loading) return
 
-    const priorMessages = messages
     const userMsg = { role: 'user', content: msg }
     setMessages(prev => [...prev, userMsg])
     setInput('')
     setLoading(true)
     try {
-      const res  = await sendChat(msg, priorMessages)
+      const res  = await sendChat(msg, messages)
       const data = res.data
       setMessages(prev => [...prev, {
         role:    'assistant',
@@ -174,9 +166,7 @@ export default function MindCheck({ statusData = null }) {
     } catch (err) {
       const detail = err.response?.data?.detail
       if (detail === 'content_filtered') {
-        setMessages(prev => [...prev, { role: 'assistant', content: "I'm not able to respond to that message. If you're in distress, please reach out to a crisis line — Korea: 1393 (24/7)." }])
-      } else if (err.response?.status === 429) {
-        setMessages(prev => [...prev, { role: 'assistant', content: 'You have sent a lot of messages recently. Please take a short break and try again in a few minutes.' }])
+        setMessages(prev => [...prev, { role: 'assistant', content: "I'm not able to respond to that message. If you're in distress, please reach out to a crisis line." }])
       } else {
         setMessages(prev => [...prev, { role: 'assistant', content: 'Something went wrong. Please try again.' }])
       }
@@ -200,10 +190,8 @@ export default function MindCheck({ statusData = null }) {
         try {
           const data = await postTranscribe(blob)
           if (data.transcript) sendMessage(data.transcript)
-        } catch (err) {
-          const detail = err.response?.data?.detail
-          setMicAlert(detail === 'too_short' ? 'too_short' : 'error')
-        } finally { setLoading(false) }
+        } catch { setMicAlert('error') }
+        finally { setLoading(false) }
       }
       mr.start()
       mediaRecRef.current = mr
@@ -223,553 +211,363 @@ export default function MindCheck({ statusData = null }) {
   const chartData = [...history].reverse().map(e => ({
     date:  e.timestamp?.slice(5, 10) ?? '',
     score: e.mood_score,
-    level: e.mood_level,
   }))
 
   const avgScore = history.length
     ? (history.reduce((s, e) => s + (e.mood_score ?? 0), 0) / history.length).toFixed(1)
     : '—'
 
-  const cardH           = 'calc(100vh - 170px)'
   const showCrisisBanner = messages.some(m => m.mood === 'CRISIS')
-  const showTrendBanner  = statusData?.crisis_trend === true && !showCrisisBanner
 
   return (
-    <div style={{ flex: 1, overflowY: 'auto', padding: '24px 28px', display: 'flex', flexDirection: 'column' }}>
-
-      {/* Active crisis banner */}
-      {showCrisisBanner && (
-        <div className="animate-fade-up" style={{
-          background: 'var(--red-100)', border: '1px solid var(--red-500)',
-          borderLeft: '4px solid var(--red-700)',
-          borderRadius: 'var(--r-lg)', padding: '16px 20px', marginBottom: '20px',
-        }}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--red-700)', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 6 }}>
-            Crisis Alert
-          </div>
-          <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 8 }}>
-            You are not alone. Real support is available right now.
-          </div>
-          <div style={{ display: 'flex', gap: 24, fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 500, color: 'var(--red-700)', flexWrap: 'wrap' }}>
-            <span>Crisis Line: 1393 (24/7)</span>
-            <span>Counseling: 1577-0199</span>
-            <span>Emergency: 119</span>
-          </div>
-        </div>
-      )}
-
-      {/* Declining trend banner */}
-      {showTrendBanner && (
-        <div className="animate-fade-up" style={{
-          background: '#FFFBEB', border: '1px solid #FDE68A',
-          borderLeft: '4px solid #F59E0B',
-          borderRadius: 'var(--r-lg)', padding: '12px 18px', marginBottom: '20px',
-          display: 'flex', alignItems: 'center', gap: '12px',
-        }}>
-          <span style={{ fontSize: '18px' }}>💛</span>
-          <div>
-            <div style={{ fontSize: '12px', fontWeight: 600, color: '#92400E', marginBottom: '2px' }}>
-              We've noticed a pattern
-            </div>
-            <div style={{ fontSize: '12px', color: '#92400E', lineHeight: 1.5 }}>
-              Your recent check-ins suggest you've been going through a difficult stretch. Dr. Maya is here whenever you're ready to talk.
-            </div>
-          </div>
-        </div>
-      )}
-
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 360px', gap: '24px', flex: 1, minHeight: 0 }}>
-
-        {/* ── Chat card ── */}
-        <div style={{
-          background: 'var(--surface)',
-          borderRadius: 'var(--r-lg)',
-          boxShadow: 'var(--shadow-md)',
-          border: '1px solid var(--border)',
-          display: 'flex', flexDirection: 'column',
-          height: cardH, overflow: 'hidden',
-        }}>
-          {/* Doctor header */}
-          <div style={{
-            background: 'var(--navy-800)',
-            padding: '16px 20px',
-            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-            flexShrink: 0,
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <div style={{
-                width: '38px', height: '38px', borderRadius: '50%',
-                background: 'var(--navy-600)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                border: '1.5px solid rgba(255,255,255,0.15)', flexShrink: 0,
-              }}>
-                <Brain size={18} color="rgba(255,255,255,0.8)" />
-              </div>
-              <div>
-                <div style={{ fontFamily: 'var(--font-display)', fontSize: '14px', fontWeight: 700, color: '#FFFFFF' }}>
-                  Dr. Maya Chen, MD
-                </div>
-                <div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.4)', marginTop: '2px' }}>
-                  Psychiatrist &middot; Emotional Intelligence Specialist
-                </div>
-              </div>
-            </div>
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      style={{ flex: 1, overflowY: 'auto', padding: 'var(--content-padding)', background: '#F8FAFC', display: 'flex', flexDirection: 'column' }}
+      className="custom-scrollbar"
+    >
+      <AnimatePresence>
+        {showCrisisBanner && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            style={{ overflow: 'hidden', marginBottom: '24px' }}
+          >
             <div style={{
-              display: 'flex', alignItems: 'center', gap: '6px',
-              background: 'rgba(34,197,94,0.12)',
-              border: '1px solid rgba(34,197,94,0.25)',
-              borderRadius: 'var(--r-full)',
-              padding: '4px 10px',
+              background: 'var(--red-500)',
+              color: '#FFF',
+              borderRadius: '16px',
+              padding: '24px',
+              display: 'flex',
+              gap: '20px',
+              alignItems: 'center',
+              boxShadow: '0 12px 24px rgba(239, 68, 68, 0.2)'
             }}>
-              <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#22C55E', animation: 'pulse 2s infinite' }} />
-              <span style={{ fontSize: '10px', fontWeight: 600, color: '#22C55E', letterSpacing: '0.08em' }}>ONLINE</span>
+              <div style={{ background: 'rgba(255,255,255,0.2)', width: 56, height: 56, borderRadius: '16px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <Phone size={32} />
+              </div>
+              <div style={{ flex: 1 }}>
+                <div style={{ fontSize: '18px', fontWeight: 700, marginBottom: '4px' }}>Immediate Support Available</div>
+                <div style={{ fontSize: '14px', opacity: 0.9 }}>You are not alone. Please consider reaching out to the Korea Crisis Line at <strong style={{ textDecoration: 'underline' }}>1393</strong> (available 24/7).</div>
+              </div>
             </div>
-          </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-          {/* Voice controls */}
-          <div style={{
-            padding: '10px 20px', borderBottom: '1px solid var(--border)',
-            display: 'flex', alignItems: 'center', gap: '20px',
-            background: 'var(--surface-2)', flexShrink: 0,
-          }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-              <div style={{ position: 'relative', width: '34px', height: '18px' }}>
-                <input
-                  type="checkbox"
-                  checked={voiceMode}
-                  onChange={e => { setVoiceMode(e.target.checked); if (!e.target.checked) window.speechSynthesis?.cancel() }}
-                  style={{ opacity: 0, width: 0, height: 0 }}
-                />
-                <div style={{
-                  position: 'absolute', inset: 0, borderRadius: '9px',
-                  background: voiceMode ? 'var(--blue-500)' : 'var(--border-2)',
-                  transition: 'background 0.2s', cursor: 'pointer',
-                }}>
-                  <div style={{
-                    position: 'absolute', top: '2px',
-                    left: voiceMode ? '17px' : '2px',
-                    width: '14px', height: '14px', borderRadius: '50%',
-                    background: '#fff', transition: 'left 0.2s',
-                    boxShadow: '0 1px 3px rgba(0,0,0,0.2)',
-                  }} />
+      <div className="grid-stack-tablet" style={{ display: 'grid', gridTemplateColumns: '1fr 400px', gap: '32px', flex: 1, minHeight: 0 }}>
+
+        {/* Main Chat Interface */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+          <div className="card-premium" style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+            {/* Dr. Maya Header */}
+            <div style={{ padding: '24px', background: 'var(--navy-900)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+                <div style={{ position: 'relative' }}>
+                  <div style={{ width: 52, height: 52, borderRadius: '18px', background: 'linear-gradient(135deg, var(--navy-600), var(--navy-800))', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid rgba(255,255,255,0.1)' }}>
+                    <Brain size={28} color="var(--blue-400)" />
+                  </div>
+                  <div style={{ position: 'absolute', bottom: -2, right: -2, width: 14, height: 14, borderRadius: '50%', background: '#10B981', border: '3px solid var(--navy-900)' }} />
+                </div>
+                <div>
+                  <h3 style={{ color: '#FFF', fontSize: '18px' }}>Dr. Maya Chen</h3>
+                  <div style={{ fontSize: '12px', color: 'rgba(255,255,255,0.4)', marginTop: '2px', fontWeight: 500 }}>Mental Health & Emotional Intelligence</div>
                 </div>
               </div>
-              <span style={{ fontSize: '12px', fontWeight: 500, color: 'var(--text-secondary)' }}>Voice Mode</span>
-            </label>
 
-            {voiceMode && (
-              <>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-                  <div style={{ position: 'relative', width: '34px', height: '18px' }}>
-                    <input
-                      type="checkbox"
-                      checked={autoSpeak}
-                      onChange={e => { setAutoSpeak(e.target.checked); if (!e.target.checked) window.speechSynthesis?.cancel() }}
-                      style={{ opacity: 0, width: 0, height: 0 }}
-                    />
-                    <div style={{
-                      position: 'absolute', inset: 0, borderRadius: '9px',
-                      background: autoSpeak ? 'var(--blue-500)' : 'var(--border-2)',
-                      transition: 'background 0.2s', cursor: 'pointer',
-                    }}>
-                      <div style={{
-                        position: 'absolute', top: '2px',
-                        left: autoSpeak ? '17px' : '2px',
-                        width: '14px', height: '14px', borderRadius: '50%',
-                        background: '#fff', transition: 'left 0.2s',
-                        boxShadow: '0 1px 3px rgba(0,0,0,0.2)',
-                      }} />
-                    </div>
-                  </div>
-                  <span style={{ fontSize: '12px', fontWeight: 500, color: 'var(--text-secondary)' }}>Auto-Speak</span>
-                </label>
-
+              <div style={{ display: 'flex', gap: '8px' }}>
                 <button
-                  onMouseEnter={() => setMicHov(true)}
-                  onMouseLeave={() => setMicHov(false)}
-                  onClick={recording ? stopRecording : startRecording}
-                  disabled={loading}
-                  style={{
-                    display: 'flex', alignItems: 'center', gap: '6px',
-                    padding: '5px 12px',
-                    background: recording ? 'var(--red-100)' : micHov ? 'var(--blue-50)' : 'transparent',
-                    border: `1px solid ${recording ? 'var(--red-500)' : micHov ? 'var(--blue-400)' : 'var(--border)'}`,
-                    borderRadius: 'var(--r-sm)',
-                    fontSize: '12px', fontWeight: 500,
-                    color: recording ? 'var(--red-700)' : micHov ? 'var(--blue-600)' : 'var(--text-secondary)',
-                    cursor: loading ? 'not-allowed' : 'pointer',
-                    transition: 'all 0.15s',
-                  }}
+                  onClick={() => setVoiceMode(!voiceMode)}
+                  style={{ background: voiceMode ? 'rgba(59, 130, 246, 0.2)' : 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', padding: '10px', borderRadius: '12px', cursor: 'pointer', color: voiceMode ? 'var(--blue-300)' : '#FFF' }}
                 >
-                  {recording ? <MicOff size={13} /> : <Mic size={13} />}
-                  {recording ? 'Stop Recording' : 'Record'}
+                  {voiceMode ? <Volume2 size={20} /> : <VolumeX size={20} />}
                 </button>
-              </>
-            )}
-          </div>
-
-          {/* Mic alerts */}
-          {micAlert && (
-            <div style={{ padding: '8px 20px', background: 'var(--red-100)', borderBottom: '1px solid var(--border)', flexShrink: 0 }}>
-              <span style={{ fontSize: 12, color: 'var(--red-700)' }}>
-                {micAlert === 'too_short' && 'Recording too short — hold while speaking, then click Stop.'}
-                {micAlert === 'error' && 'Transcription failed. Please try again.'}
-                {micAlert === 'permission' && 'Microphone permission denied. Please allow access in browser settings.'}
-              </span>
-            </div>
-          )}
-
-          {/* Quick check-in */}
-          <div style={{ padding: '12px 20px', borderBottom: '1px solid var(--border)', flexShrink: 0 }}>
-            <div className="label" style={{ marginBottom: '8px' }}>Quick Check-In</div>
-            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-              {QUICK_OPTS.map(o => (
-                <QuickBtn key={o.label} label={o.label} disabled={loading} onClick={() => sendMessage(o.text)} />
-              ))}
-            </div>
-          </div>
-
-          {/* Messages */}
-          <div style={{ flex: 1, overflowY: 'auto', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            {sessionEnded ? (
-              <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <div style={{ textAlign: 'center', maxWidth: '320px' }}>
-                  <div style={{ fontSize: '28px', marginBottom: '12px' }}>⏱</div>
-                  <div style={{ fontFamily: 'var(--font-display)', fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>
-                    Session Ended
-                  </div>
-                  <div style={{ fontSize: '13px', color: 'var(--text-muted)', lineHeight: 1.7, marginBottom: '20px' }}>
-                    Your session ended after 30 minutes of inactivity. Your conversation has been kept private — it was not saved to the server.
-                  </div>
-                  <button
-                    onClick={clearChat}
-                    style={{
-                      padding: '10px 24px',
-                      background: 'var(--navy-800)', color: '#fff',
-                      border: 'none', borderRadius: 'var(--r-md)',
-                      fontSize: '13px', fontWeight: 500,
-                      fontFamily: 'var(--font-sans)', cursor: 'pointer',
-                    }}
-                  >
-                    Start New Session
-                  </button>
-                </div>
+                <button
+                  onClick={clearChat}
+                  style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', padding: '10px', borderRadius: '12px', cursor: 'pointer', color: '#FFF' }}
+                >
+                  <Trash2 size={20} />
+                </button>
               </div>
-            ) : (
-              <>
-                {messages.length === 0 && !loading && (
-                  <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <div style={{ textAlign: 'center', maxWidth: '300px' }}>
-                      <div style={{
-                        width: '44px', height: '44px', borderRadius: '50%',
-                        background: 'var(--surface-3)',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        margin: '0 auto 12px',
-                      }}>
-                        <Brain size={20} color="var(--text-muted)" />
+            </div>
+
+            {/* Chat Body */}
+            <div style={{ flex: 1, overflowY: 'auto', padding: 'var(--content-padding)', display: 'flex', flexDirection: 'column', gap: '24px', background: 'var(--surface-2)' }} className="custom-scrollbar">
+              <AnimatePresence>
+                {messages.length === 0 && (
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.95 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}
+                  >
+                    <div style={{ maxWidth: '340px' }}>
+                      <div style={{ width: 80, height: 80, borderRadius: '32px', background: 'var(--surface)', margin: '0 auto 24px', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 8px 30px rgba(0,0,0,0.04)' }}>
+                        <Sparkles size={40} color="var(--blue-400)" />
                       </div>
-                      <div style={{ fontSize: '14px', fontWeight: 500, color: 'var(--text-secondary)', marginBottom: '6px' }}>
-                        Hi, I&apos;m Dr. Maya.
-                      </div>
-                      <div style={{ fontSize: '13px', color: 'var(--text-muted)', lineHeight: 1.7 }}>
-                        This is a space where you can say what&apos;s actually on your mind.
-                        Whatever you&apos;re carrying today, I&apos;m here to listen.
-                      </div>
+                      <h2 style={{ fontSize: '20px', marginBottom: '12px' }}>How are you feeling today?</h2>
+                      <p style={{ fontSize: '14px', color: 'var(--text-tertiary)', lineHeight: 1.6 }}>Share whatever is on your mind. This is a private, judgement-free space for your emotional well-being.</p>
                     </div>
-                  </div>
+                  </motion.div>
                 )}
 
                 {messages.map((msg, i) => (
-                  <div key={i} className="animate-fade-up" style={{
-                    display: 'flex',
-                    justifyContent: msg.role === 'user' ? 'flex-end' : 'flex-start',
-                    gap: '10px', alignItems: 'flex-start',
-                  }}>
-                    {msg.role === 'assistant' && (
-                      <div style={{
-                        width: '30px', height: '30px', borderRadius: '50%',
-                        background: 'var(--navy-700)',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        flexShrink: 0, fontSize: '12px',
-                        color: 'rgba(255,255,255,0.7)',
-                        fontFamily: 'var(--font-display)', fontWeight: 700,
-                      }}>M</div>
-                    )}
+                  <motion.div
+                    key={i}
+                    initial={{ opacity: 0, y: 10, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    style={{
+                      display: 'flex',
+                      flexDirection: msg.role === 'user' ? 'row-reverse' : 'row',
+                      gap: '16px',
+                      alignItems: 'flex-start'
+                    }}
+                  >
                     <div style={{
-                      maxWidth: '72%',
-                      padding: '12px 16px',
-                      borderRadius: msg.role === 'user'
-                        ? 'var(--r-lg) var(--r-lg) var(--r-xs) var(--r-lg)'
-                        : 'var(--r-lg) var(--r-lg) var(--r-lg) var(--r-xs)',
-                      background: msg.role === 'user' ? 'var(--navy-700)' : 'var(--surface-2)',
-                      border: msg.role === 'user' ? 'none' : '1px solid var(--border)',
-                      boxShadow: 'var(--shadow-xs)',
-                      color: msg.role === 'user' ? '#FFFFFF' : 'var(--text-primary)',
+                      width: 36, height: 36, borderRadius: '12px', flexShrink: 0,
+                      background: msg.role === 'user' ? 'var(--blue-600)' : 'var(--navy-900)',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      color: '#FFF', fontSize: '12px', fontWeight: 700
+                    }}>
+                      {msg.role === 'user' ? 'U' : 'M'}
+                    </div>
+                    <div style={{
+                      maxWidth: '75%',
+                      padding: '16px 20px',
+                      borderRadius: '20px',
+                      background: msg.role === 'user' ? 'linear-gradient(135deg, var(--blue-600), var(--blue-700))' : '#FFF',
+                      boxShadow: msg.role === 'user' ? '0 8px 20px rgba(37, 99, 235, 0.2)' : '0 4px 15px rgba(0,0,0,0.03)',
+                      color: msg.role === 'user' ? '#FFF' : 'var(--text-primary)',
+                      border: msg.role === 'assistant' ? '1px solid var(--border)' : 'none',
                     }}>
                       <MsgContent text={msg.content} />
                       {msg.mood && (
                         <div style={{
-                          marginTop: '8px', paddingTop: '8px',
-                          borderTop: `1px solid ${msg.role === 'user' ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.06)'}`,
-                          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                          marginTop: '12px', paddingTop: '12px',
+                          borderTop: `1px solid ${msg.role === 'user' ? 'rgba(255,255,255,0.1)' : 'var(--surface-3)'}`,
+                          display: 'flex', alignItems: 'center', gap: '8px'
                         }}>
-                          <span style={{ fontSize: '10px', fontWeight: 600, letterSpacing: '0.08em', color: MOOD_COLORS[msg.mood] ?? 'var(--text-muted)' }}>
-                            {msg.mood}
-                          </span>
-                          <span style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', color: msg.role === 'user' ? 'rgba(255,255,255,0.5)' : 'var(--text-muted)' }}>
-                            {msg.score}/10
+                          <div style={{ width: 8, height: 8, borderRadius: '50%', background: MOOD_COLORS[msg.mood] || 'var(--blue-400)' }} />
+                          <span style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.05em', color: msg.role === 'user' ? '#FFF' : 'var(--text-tertiary)', textTransform: 'uppercase' }}>
+                            {msg.mood} &mdash; {msg.score}/10
                           </span>
                         </div>
                       )}
                     </div>
-                    {msg.role === 'user' && (
-                      <div style={{
-                        width: '30px', height: '30px', borderRadius: '50%',
-                        background: 'var(--surface-3)',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        flexShrink: 0, fontSize: '12px', color: 'var(--text-secondary)', fontWeight: 600,
-                      }}>U</div>
-                    )}
-                  </div>
+                  </motion.div>
                 ))}
 
                 {loading && (
-                  <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-                    <div style={{
-                      width: '30px', height: '30px', borderRadius: '50%',
-                      background: 'var(--navy-700)',
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      fontSize: '12px', color: 'rgba(255,255,255,0.7)',
-                      fontFamily: 'var(--font-display)', fontWeight: 700,
-                    }}>M</div>
-                    <div style={{
-                      padding: '12px 16px', background: 'var(--surface-2)',
-                      borderRadius: 'var(--r-lg)', border: '1px solid var(--border)',
-                    }}>
+                  <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ display: 'flex', gap: '16px' }}>
+                    <div style={{ width: 36, height: 36, borderRadius: '12px', background: 'var(--navy-900)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#FFF', fontWeight: 700 }}>M</div>
+                    <div style={{ background: '#FFF', borderRadius: '20px', padding: '12px 16px', border: '1px solid var(--border)' }}>
                       <TypingDots />
                     </div>
-                  </div>
+                  </motion.div>
                 )}
-                <div ref={bottomRef} />
-              </>
-            )}
-          </div>
+              </AnimatePresence>
+              <div ref={bottomRef} />
+            </div>
 
-          {/* Input bar */}
-          {!sessionEnded && (
-            <div style={{ padding: '12px 16px', borderTop: '1px solid var(--border)', background: 'var(--surface)', flexShrink: 0 }}>
-              <div style={{
-                display: 'flex', gap: '8px', alignItems: 'center',
-                background: 'var(--surface-2)',
-                border: `1px solid ${inputFocused ? 'var(--blue-400)' : 'var(--border)'}`,
-                borderRadius: 'var(--r-md)',
-                padding: '4px 4px 4px 14px',
-                transition: 'border-color 0.15s',
-                boxShadow: inputFocused ? '0 0 0 3px rgba(33,150,243,0.10)' : 'none',
-              }}>
-                <input
-                  value={input}
-                  onChange={e => setInput(e.target.value)}
-                  onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage() } }}
-                  onFocus={() => setInputFocused(true)}
-                  onBlur={() => setInputFocused(false)}
-                  placeholder="Share how you are feeling with Dr. Maya..."
-                  style={{
-                    flex: 1, border: 'none', background: 'transparent',
-                    fontSize: '14px', color: 'var(--text-primary)',
-                    fontFamily: 'var(--font-sans)', outline: 'none',
-                    padding: '8px 0',
-                  }}
-                />
-                <div style={{ display: 'flex', gap: '4px', flexShrink: 0 }}>
+            {/* Input Area */}
+            <div style={{ padding: '24px 32px 32px', background: '#FFF', borderTop: '1px solid var(--border)' }}>
+              {/* Quick Actions */}
+              <div style={{ display: 'flex', gap: '8px', overflowX: 'auto', marginBottom: '20px', paddingBottom: '4px' }} className="no-scrollbar">
+                {QUICK_OPTS.map((opt, idx) => (
                   <button
-                    onClick={() => sendMessage()}
-                    disabled={!input.trim() || loading}
-                    onMouseEnter={() => setSendHov(true)}
-                    onMouseLeave={() => setSendHov(false)}
+                    key={idx}
+                    onClick={() => sendMessage(opt.text)}
+                    disabled={loading}
                     style={{
-                      padding: '8px 14px',
-                      background: sendHov && input.trim() && !loading ? 'var(--navy-600)' : 'var(--navy-800)',
-                      color: 'white', border: 'none',
-                      borderRadius: 'var(--r-sm)',
-                      cursor: !input.trim() || loading ? 'not-allowed' : 'pointer',
-                      opacity: !input.trim() || loading ? 0.4 : 1,
-                      transition: 'all 0.15s',
-                      display: 'flex', alignItems: 'center', gap: '6px',
-                      fontSize: '13px', fontWeight: 500,
-                    }}
-                  >
-                    <Send size={13} />
-                    Send
-                  </button>
-                  <button
-                    onClick={clearChat}
-                    onMouseEnter={() => setClearHov(true)}
-                    onMouseLeave={() => setClearHov(false)}
-                    title="Clear conversation"
-                    style={{
-                      padding: '8px 10px',
-                      background: clearHov ? 'var(--surface-3)' : 'transparent',
-                      border: `1px solid ${clearHov ? 'var(--border-2)' : 'transparent'}`,
-                      borderRadius: 'var(--r-sm)',
+                      whiteSpace: 'nowrap',
+                      padding: '8px 16px',
+                      background: 'var(--surface-2)',
+                      border: '1px solid var(--border)',
+                      borderRadius: '12px',
+                      fontSize: '13px',
+                      fontWeight: 600,
+                      color: 'var(--text-secondary)',
                       cursor: 'pointer',
-                      color: 'var(--text-muted)',
-                      transition: 'all 0.15s',
+                      transition: 'all 0.2s'
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.borderColor = 'var(--blue-400)';
+                      e.currentTarget.style.background = '#FFF';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.borderColor = 'var(--border)';
+                      e.currentTarget.style.background = 'var(--surface-2)';
                     }}
                   >
-                    <Trash2 size={14} />
+                    {opt.label}
                   </button>
-                </div>
+                ))}
               </div>
-              <div style={{ fontSize: '11px', color: 'var(--text-muted)', textAlign: 'center', marginTop: '6px' }}>
-                Conversations are private and stored only on your device
+
+              <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+                <div style={{
+                  flex: 1,
+                  display: 'flex',
+                  alignItems: 'center',
+                  background: 'var(--surface-2)',
+                  border: `2px solid ${inputFocused ? 'var(--blue-500)' : 'transparent'}`,
+                  borderRadius: '16px',
+                  padding: '6px 12px',
+                  transition: 'all 0.2s'
+                }}>
+                  <input
+                    value={input}
+                    onChange={e => setInput(e.target.value)}
+                    onFocus={() => setInputFocused(true)}
+                    onBlur={() => setInputFocused(false)}
+                    onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } }}
+                    placeholder="Describe your current state..."
+                    style={{ flex: 1, border: 'none', background: 'transparent', padding: '10px', fontSize: '15px', outline: 'none', color: 'var(--text-primary)' }}
+                  />
+                  {voiceMode && (
+                    <button
+                      onClick={recording ? stopRecording : startRecording}
+                      style={{ background: recording ? 'var(--red-500)' : 'var(--blue-500)', border: 'none', width: 36, height: 36, borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#FFF' }}
+                    >
+                      {recording ? <MicOff size={18} /> : <Mic size={18} />}
+                    </button>
+                  )}
+                </div>
+                <button
+                  onClick={() => sendMessage()}
+                  disabled={!input.trim() || loading}
+                  style={{
+                    background: 'var(--navy-900)',
+                    color: '#FFF',
+                    border: 'none',
+                    padding: '16px 24px',
+                    borderRadius: '16px',
+                    fontWeight: 700,
+                    fontSize: '14px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                    cursor: (!input.trim() || loading) ? 'not-allowed' : 'pointer',
+                    opacity: (!input.trim() || loading) ? 0.6 : 1,
+                    transition: 'transform 0.2s'
+                  }}
+                  onMouseEnter={(e) => !loading && (e.currentTarget.style.transform = 'translateY(-2px)')}
+                  onMouseLeave={(e) => !loading && (e.currentTarget.style.transform = 'translateY(0)')}
+                >
+                  Send <Send size={16} />
+                </button>
               </div>
             </div>
-          )}
+          </div>
         </div>
 
-        {/* ── Wellness journal ── */}
-        <div style={{
-          background: 'var(--surface)',
-          borderRadius: 'var(--r-lg)',
-          border: '1px solid var(--border)',
-          boxShadow: 'var(--shadow-sm)',
-          overflow: 'hidden',
-          height: cardH,
-          display: 'flex', flexDirection: 'column',
-        }}>
-          <div style={{ padding: '20px 20px 16px', borderBottom: '1px solid var(--border)', flexShrink: 0 }}>
-            <div className="label" style={{ marginBottom: '4px' }}>Wellness Journal</div>
-            <div style={{ fontFamily: 'var(--font-display)', fontSize: '18px', fontWeight: 700, color: 'var(--text-primary)' }}>
-              Mood Over Time
-            </div>
-          </div>
+        {/* Sidebar: Analytics & History */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
 
-          <div style={{ flex: 1, overflowY: 'auto' }}>
+          {/* Trend Card */}
+          <div className="card-premium" style={{ padding: '24px' }}>
+            <h3 style={{ fontSize: '16px', display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '24px' }}>
+              <TrendingUp size={20} color="var(--blue-600)" />
+              Mood Analysis
+            </h3>
+
             {histLoading ? (
-              <div style={{ padding: '32px', display: 'flex', justifyContent: 'center' }}>
-                <div style={{ width: 18, height: 18, border: '2px solid var(--border)', borderTopColor: 'var(--blue-500)', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
+              <div style={{ height: 180, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <div style={{ width: 30, height: 30, border: '3px solid var(--border)', borderTopColor: 'var(--blue-500)', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
               </div>
-            ) : history.length === 0 ? (
-              <div style={{ padding: '40px 20px', textAlign: 'center', color: 'var(--text-muted)' }}>
-                <div style={{ fontSize: '28px', color: 'var(--border-2)', marginBottom: 8 }}>&mdash;</div>
-                <div style={{ fontSize: '13px', marginBottom: 4 }}>No entries yet</div>
-                <div style={{ fontSize: '12px' }}>Start chatting to begin tracking your wellness</div>
-              </div>
-            ) : (
+            ) : history.length > 0 ? (
               <>
-                <div style={{ padding: '16px 4px 8px' }}>
-                  <ResponsiveContainer width="100%" height={150}>
-                    <LineChart data={chartData} margin={{ top: 4, right: 12, left: -24, bottom: 4 }}>
-                      <XAxis dataKey="date" tick={{ fontSize: 9, fontFamily: 'var(--font-mono)', fill: 'var(--text-muted)' }} tickLine={false} axisLine={false} />
-                      <YAxis domain={[0, 10]} tick={{ fontSize: 9, fontFamily: 'var(--font-mono)', fill: 'var(--text-muted)' }} tickLine={false} axisLine={false} ticks={[2, 5, 8]} />
+                <div style={{ height: 180, width: '100%', marginBottom: '24px' }}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={chartData}>
+                      <defs>
+                        <linearGradient id="colorMood" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor="var(--blue-600)" stopOpacity={0.3}/>
+                          <stop offset="95%" stopColor="var(--blue-600)" stopOpacity={0}/>
+                        </linearGradient>
+                      </defs>
+                      <XAxis dataKey="date" hide />
+                      <YAxis hide domain={[0, 10]} />
                       <Tooltip
-                        formatter={v => [`${v}/10`, 'Mood']}
-                        contentStyle={{ fontFamily: 'var(--font-sans)', fontSize: 12, borderRadius: 8, border: '1px solid var(--border)', boxShadow: 'var(--shadow-sm)' }}
+                        contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 25px rgba(0,0,0,0.1)', fontSize: '12px' }}
                       />
-                      <Line
-                        type="monotone" dataKey="score"
-                        stroke="var(--navy-700)" strokeWidth={2.5}
-                        dot={{ r: 4, fill: 'white', stroke: 'var(--navy-700)', strokeWidth: 2 }}
-                        activeDot={{ r: 5 }}
-                      />
-                    </LineChart>
+                      <Area type="monotone" dataKey="score" stroke="var(--blue-600)" strokeWidth={3} fillOpacity={1} fill="url(#colorMood)" />
+                    </AreaChart>
                   </ResponsiveContainer>
                 </div>
 
-                {/* Weekly report panel */}
-                {weeklyReport && weeklyReport.sessions > 0 && (
-                  <div style={{ margin: '0 12px 12px', padding: '14px 16px', background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: 'var(--r-md)' }}>
-                    <div className="label" style={{ marginBottom: '10px' }}>This Week</div>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px' }}>
-                      <div>
-                        <div style={{ fontSize: '9px', color: 'var(--text-muted)', fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '3px' }}>Avg</div>
-                        <div style={{ fontFamily: 'var(--font-display)', fontSize: '18px', fontWeight: 700, color: 'var(--navy-700)' }}>
-                          {weeklyReport.avg_score ?? '—'}
-                        </div>
-                      </div>
-                      <div>
-                        <div style={{ fontSize: '9px', color: 'var(--text-muted)', fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '3px' }}>Trend</div>
-                        <div style={{ fontSize: '18px', fontWeight: 700, color: TREND_COLOR[weeklyReport.trend] ?? 'var(--text-muted)' }}>
-                          {TREND_ARROW[weeklyReport.trend] ?? '→'}
-                          <span style={{ fontSize: '10px', marginLeft: '4px', textTransform: 'capitalize', fontFamily: 'var(--font-sans)', fontWeight: 500 }}>
-                            {weeklyReport.trend}
-                          </span>
-                        </div>
-                      </div>
-                      <div>
-                        <div style={{ fontSize: '9px', color: 'var(--text-muted)', fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '3px' }}>Forecast</div>
-                        <div style={{ fontFamily: 'var(--font-display)', fontSize: '18px', fontWeight: 700, color: 'var(--text-secondary)' }}>
-                          {weeklyReport.prediction ?? '—'}
-                        </div>
-                      </div>
-                    </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                  <div style={{ padding: '16px', background: 'var(--surface-2)', borderRadius: '16px', border: '1px solid var(--border)' }}>
+                    <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', marginBottom: '4px' }}>Avg Score</div>
+                    <div style={{ fontSize: '20px', fontWeight: 700, color: 'var(--navy-900)' }}>{avgScore}</div>
                   </div>
-                )}
-
-                <div style={{ padding: '0 20px 16px', borderTop: '1px solid var(--border)', paddingTop: 16 }}>
-                  <div className="label" style={{ marginBottom: '12px' }}>Recent Sessions</div>
-                  {history.slice(0, 5).map((e, i) => (
-                    <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--surface-3)' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                        <div style={{
-                          width: '7px', height: '7px', borderRadius: '50%', flexShrink: 0,
-                          background: MOOD_COLORS[e.mood_level] ?? '#9AA5B4',
-                        }} />
-                        <span style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', color: 'var(--text-tertiary)' }}>
-                          {e.timestamp?.slice(0, 10)}
-                        </span>
+                  <div style={{ padding: '16px', background: 'var(--surface-2)', borderRadius: '16px', border: '1px solid var(--border)' }}>
+                    <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', marginBottom: '4px' }}>Trend</div>
+                    {weeklyReport ? (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '20px', fontWeight: 700, color: TREND_COLOR[weeklyReport.trend] }}>
+                        {weeklyReport.trend === 'improving' ? <TrendingUp size={20} /> : weeklyReport.trend === 'declining' ? <TrendingDown size={20} /> : <Minus size={20} />}
+                        {weeklyReport.avg_score}
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span style={{ fontSize: '10px', fontWeight: 600, letterSpacing: '0.06em', color: MOOD_COLORS[e.mood_level] ?? 'var(--text-muted)' }}>
-                          {e.mood_level}
-                        </span>
-                        <span style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', color: 'var(--text-muted)' }}>
-                          {e.mood_score}/10
-                        </span>
-                      </div>
-                    </div>
-                  ))}
+                    ) : <div style={{ fontSize: '20px', fontWeight: 700 }}>--</div>}
+                  </div>
                 </div>
               </>
+            ) : (
+              <div style={{ height: 180, display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
+                <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>Complete more sessions to unlock advanced analytics.</p>
+              </div>
             )}
           </div>
 
-          {/* Stats */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1px', background: 'var(--border)', borderTop: '1px solid var(--border)', flexShrink: 0 }}>
-            {[
-              { label: 'Sessions',  value: history.length },
-              { label: 'Avg Score', value: avgScore !== '—' ? `${avgScore}/10` : '—' },
-            ].map(s => (
-              <div key={s.label} style={{ padding: '14px 16px', background: 'var(--surface-2)' }}>
-                <div className="label" style={{ marginBottom: '4px' }}>{s.label}</div>
-                <div style={{ fontFamily: 'var(--font-display)', fontSize: '22px', fontWeight: 700, color: 'var(--navy-700)' }}>
-                  {s.value}
-                </div>
-              </div>
-            ))}
-          </div>
+          {/* History Card */}
+          <div className="card-premium" style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+            <div style={{ padding: '24px', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h3 style={{ fontSize: '16px', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <History size={20} color="var(--text-tertiary)" />
+                Session History
+              </h3>
+              <button
+                onClick={async () => { if(confirm('Wipe history?')) { await deleteMoodHistory(); loadHistory(); loadWeeklyReport(); } }}
+                style={{ background: 'none', border: 'none', color: 'var(--red-500)', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}
+              >
+                Clear
+              </button>
+            </div>
 
-          <div style={{ padding: '10px 16px', flexShrink: 0 }}>
-            <button
-              onClick={async () => { await deleteMoodHistory(); loadHistory(); loadWeeklyReport() }}
-              onMouseEnter={() => setClearHistHov(true)}
-              onMouseLeave={() => setClearHistHov(false)}
-              style={{
-                width: '100%', padding: '8px',
-                background: clearHistHov ? 'var(--surface-3)' : 'transparent',
-                border: '1px solid var(--border)',
-                borderRadius: 'var(--r-sm)',
-                fontSize: '12px', fontWeight: 500,
-                color: 'var(--text-tertiary)', cursor: 'pointer',
-                transition: 'all 0.15s',
-              }}
-            >
-              Clear History
-            </button>
+            <div style={{ flex: 1, overflowY: 'auto', padding: '12px' }} className="custom-scrollbar">
+              {history.length === 0 ? (
+                <div style={{ padding: '40px 24px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px' }}>
+                  No historical data found.
+                </div>
+              ) : (
+                history.map((item, idx) => (
+                  <div key={idx} style={{
+                    padding: '16px',
+                    borderRadius: '12px',
+                    marginBottom: '8px',
+                    background: '#FFF',
+                    border: '1px solid var(--border)',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center'
+                  }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                      <div style={{ width: 10, height: 10, borderRadius: '50%', background: MOOD_COLORS[item.mood_level] || 'var(--blue-400)' }} />
+                      <div>
+                        <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--navy-900)' }}>{item.mood_level}</div>
+                        <div style={{ fontSize: '11px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                          <Calendar size={10} /> {new Date(item.timestamp).toLocaleDateString()}
+                        </div>
+                      </div>
+                    </div>
+                    <div style={{ fontSize: '16px', fontWeight: 700, color: 'var(--blue-600)' }}>{item.mood_score}<span style={{ fontSize: '10px', color: 'var(--text-muted)' }}>/10</span></div>
+                  </div>
+                ))
+              )}
+            </div>
           </div>
         </div>
       </div>
-    </div>
+    </motion.div>
   )
 }
