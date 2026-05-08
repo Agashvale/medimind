@@ -45,8 +45,12 @@ export default function PrivacyCenter() {
     URL.revokeObjectURL(url)
   }
 
+  const moodCount   = userData?.mood_history?.length ?? 0
+  const drugCount   = userData?.drug_checks?.length ?? 0
+
   const handleDelete = async () => {
-    if (!window.confirm('Permanently delete all your MediMind data? This cannot be undone.')) return
+    const msg = `Permanently delete all your MediMind data? This includes ${moodCount} sessions and ${drugCount} drug checks. This cannot be undone.`
+    if (!window.confirm(msg)) return
     setDeleting(true)
     try {
       await deleteAllData()
@@ -60,8 +64,6 @@ export default function PrivacyCenter() {
     }
   }
 
-  const moodCount   = userData?.mood_history?.length ?? 0
-  const drugCount   = userData?.drug_checks?.length ?? 0
   const consentDate = userData?.consent?.[0]?.recorded_at?.slice(0, 10) ?? null
 
   return (
@@ -123,6 +125,31 @@ export default function PrivacyCenter() {
                 <StatCard label="Consent Given" value={consentDate ?? '—'} sub="privacy accepted" />
               </div>
             )}
+          </div>
+
+          {/* AI Transparency */}
+          <div style={{
+            background: 'var(--surface)', border: '1px solid var(--border)',
+            borderRadius: 'var(--r-lg)', padding: '24px', marginBottom: '20px',
+            boxShadow: 'var(--shadow-md)',
+          }}>
+            <div style={{ fontFamily: 'var(--font-display)', fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '12px' }}>
+              AI Transparency
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+              <div>
+                <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>Model & Engine</div>
+                <div style={{ fontSize: '13px', color: 'var(--text-muted)', lineHeight: 1.5 }}>
+                  MediMind uses Groq-hosted LLaMA-3 (8B/70B) for clinical reasoning and Dr. Maya's therapeutic dialogue.
+                </div>
+              </div>
+              <div>
+                <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>Privacy Protocol</div>
+                <div style={{ fontSize: '13px', color: 'var(--text-muted)', lineHeight: 1.5 }}>
+                  Data is processed transiently. No personal health information is used to train these models.
+                </div>
+              </div>
+            </div>
           </div>
 
           {/* Rights actions */}

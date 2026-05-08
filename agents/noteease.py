@@ -231,6 +231,26 @@ Your care team is here for you every step of the way — you are in good hands. 
     return {"doctor": doctor, "patient": patient, "engine": "rule-based"}
 
 
+def get_sample(template: str = "general") -> str:
+    samples = {
+        "general": "Patient 45F, headache 3 days duration, BP 140/90, prescribed ibuprofen 400mg TID",
+        "cardiology": """Patient 58M acute chest pain 2hr,
+ST elevation leads II III aVF, troponin 2.4 ng/mL elevated,
+started aspirin 325mg heparin drip, diagnosis inferior STEMI I21.1""",
+        "psychiatry": """Patient 25F, low mood 3 months, anhedonia,
+poor sleep, PHQ-9 score 18 (severe), no suicidal ideation,
+starting sertraline 50mg, CBT referral""",
+        "emergency": """Patient 32M, RTA, GCS 14, BP 90/60,
+HR 120, abdominal tenderness, FAST positive, IV access x2,
+1L NS bolus, surgical consult""",
+        "pediatrics": "Patient 8F 28kg, fever 39.2C x2 days, sore throat, tonsillar exudate, rapid strep positive, amoxicillin 500mg BID x10 days",
+        "discharge": """Admitted for NSTEMI, PCI performed LAD stent,
+discharge on aspirin, clopidogrel, atorvastatin, metoprolol,
+follow cardiology 2 weeks, low sodium diet, no strenuous activity 4 weeks""",
+    }
+    return samples.get(template, samples["general"])
+
+
 def summarize(clinical_note: str, template: str = "general") -> dict:
     """
     Summarize a clinical note into doctor and patient versions.
@@ -260,7 +280,13 @@ def summarize(clinical_note: str, template: str = "general") -> dict:
 
     engine = doc_engine if doc_engine != "none" else "rule-based"
 
-    return {"doctor": doctor_text, "patient": patient_text, "engine": engine}
+    return {
+        "doctor": doctor_text,
+        "patient": patient_text,
+        "doctor_version": doctor_text,
+        "patient_version": patient_text,
+        "engine": engine
+    }
 
 
 SAMPLE_NOTE = """Patient: 58 y/o male presented to ED with acute onset chest pain (8/10),

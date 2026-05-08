@@ -2,13 +2,11 @@ import { useState, useEffect } from 'react'
 import useDigitalTwin from '../../hooks/useDigitalTwin'
 
 const getScoreColor = (score) =>
-  score >= 80 ? '#22C55E' :
-  score >= 60 ? '#3B82F6' :
+  score >= 70 ? '#22C55E' :
   score >= 40 ? '#F59E0B' : '#EF4444'
 
 const getInterpretation = (score) =>
-  score >= 80 ? 'Excellent' :
-  score >= 60 ? 'Good' :
+  score >= 70 ? 'Optimal' :
   score >= 40 ? 'Needs Attention' : 'Concerning'
 
 const PRIORITY_COLOR = {
@@ -31,7 +29,7 @@ const RISK_COLOR = { LOW: '#22C55E', MODERATE: '#F59E0B', HIGH: '#EF4444' }
 const getRiskColor = (r) => RISK_COLOR[r] ?? '#9AA5B4'
 
 export default function DigitalTwin() {
-  const { snapshot, insights, carePlan, loading, refresh, downloadHealthReport, downloadFhir } = useDigitalTwin()
+  const { snapshot, insights, carePlan, loading, error, refresh, downloadHealthReport, downloadFhir } = useDigitalTwin()
   const [displayScore, setDisplayScore] = useState(0)
 
   // Animate health score counter on load
@@ -59,6 +57,32 @@ export default function DigitalTwin() {
         <div style={{ textAlign: 'center' }}>
           <div style={{ width: 32, height: 32, border: '3px solid var(--border)', borderTopColor: 'var(--blue-500)', borderRadius: '50%', animation: 'spin 0.7s linear infinite', margin: '0 auto 12px' }} />
           <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>Building your Digital Twin...</div>
+        </div>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ textAlign: 'center', maxWidth: '300px' }}>
+          <div style={{ fontSize: '32px', marginBottom: '16px' }}>⚠️</div>
+          <div style={{ fontFamily: 'var(--font-display)', fontSize: '18px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>
+            Fetch Failed
+          </div>
+          <div style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '20px', lineHeight: 1.6 }}>
+            Dr. Maya is having trouble retrieving your health data. This might be a temporary connection issue.
+          </div>
+          <button
+            onClick={refresh}
+            style={{
+              padding: '10px 24px', background: 'var(--navy-800)', color: '#fff',
+              border: 'none', borderRadius: 'var(--r-md)', fontSize: '14px',
+              fontWeight: 500, fontFamily: 'var(--font-sans)', cursor: 'pointer',
+            }}
+          >
+            Retry Connection
+          </button>
         </div>
       </div>
     )

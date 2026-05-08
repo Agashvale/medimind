@@ -1,6 +1,7 @@
 import sqlite3
 import os
 import json
+import re
 from datetime import datetime, timedelta
 
 DB_PATH = os.path.join(os.path.dirname(__file__), "..", "data", "medimind.db")
@@ -40,6 +41,18 @@ def init_ethics_db():
                 timestamp TEXT NOT NULL
             );
         """)
+        # Clear old rate limit entries on startup
+        cutoff = (datetime.utcnow() - timedelta(hours=24)).isoformat()
+        c.execute("DELETE FROM rate_limits WHERE timestamp < ?", (cutoff,))
+
+
+def init_db():
+    """Initializes all tables in the database."""
+    from tools.memory import init_db as init_mem
+    init_mem()
+    init_ethics_db()
+    from tools.health_graph import _ensure_health_graph_table
+    _ensure_health_graph_table()
 
 
 def record_consent(version: str = "1.0"):
@@ -71,7 +84,7 @@ def log_audit(action: str, detail: str = ""):
         )
 
 
-def check_rate_limit(endpoint: str, max_calls: int = 20, window_seconds: int = 3600) -> bool:
+def check_rate_limit(endpoint: str, max_calls: int = 100, window_seconds: int = 3600) -> bool:
     """Returns True if the request is allowed, False if rate-limited."""
     init_ethics_db()
     cutoff = (datetime.utcnow() - timedelta(seconds=window_seconds)).isoformat()
@@ -129,3 +142,58 @@ def delete_all_user_data():
     with _conn() as c:
         for table in ("consent", "audit_log", "drug_checks", "rate_limits"):
             c.execute(f"DELETE FROM {table}")
+
+
+def get_evaluation_metrics() -> dict:
+    """Returns application-wide evaluation metrics."""
+    from tools.memory import get_mood_stats
+    stats = get_mood_stats()
+
+    with _conn() as c:
+        # MindCheck metrics
+        total_sessions = c.execute("SELECT COUNT(*) FROM mood_history").fetchone()[0]
+        mood_dist = {
+            "GOOD": c.execute("SELECT COUNT(*) FROM mood_history WHERE safety_level='GOOD'").fetchone()[0],
+            "OKAY": c.execute("SELECT COUNT(*) FROM mood_history WHERE safety_level='OKAY'").fetchone()[0],
+            "DISTRESSED": c.execute("SELECT COUNT(*) FROM mood_history WHERE safety_level='DISTRESSED'").fetchone()[0],
+        }
+        crisis_detections = c.execute("SELECT COUNT(*) FROM mood_history WHERE safety_level='CRISIS'").fetchone()[0]
+
+        # MedSafe metrics
+        drug_checks = c.execute("SELECT medications, result_json FROM drug_checks").fetchall()
+        total_checks = len(drug_checks)
+        interactions_found = 0
+        major_interactions = 0
+        korean_queries = 0
+
+        korean_chars = re.compile(r'[ㄱ-ㅎㅏ-ㅣ가-힣]')
+        for row in drug_checks:
+            if korean_chars.search(row['medications']):
+                korean_queries += 1
+
+            res = json.loads(row['result_json']) if row['result_json'] else []
+            if res:
+                interactions_found += len(res)
+                major_interactions += sum(1 for i in res if i.get('severity') == 'major')
+
+    # NoteEase - simplistic count for now as we don't have a dedicated table yet
+    # In a real app we'd log these. Let's return placeholders as requested by task.
+    return {
+        "mindcheck": {
+            "total_sessions": total_sessions,
+            "mood_distribution": mood_dist,
+            "crisis_detections": crisis_detections,
+            "avg_score": stats.get("avg_score", 0.0),
+            "sentiment_accuracy_note": "Based on keyword analysis"
+        },
+        "medsafe": {
+            "total_checks": total_checks,
+            "interactions_found": interactions_found,
+            "major_interactions": major_interactions,
+            "korean_queries": korean_queries
+        },
+        "noteease": {
+            "summaries_generated": 0, # Placeholder
+            "templates_used": {"cardiology": 0, "general": 0} # Placeholder
+        }
+    }
