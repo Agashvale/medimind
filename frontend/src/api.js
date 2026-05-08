@@ -6,7 +6,7 @@ export const getStatus       = ()           => API.get('/status').then(r => r.da
 export const getMoodHistory  = (limit = 30) => API.get('/mood-history', { params: { limit } }).then(r => r.data)
 export const deleteMoodHistory = ()         => API.delete('/mood-history').then(r => r.data)
 export const getKnownDrugs   = ()           => API.get('/known-drugs').then(r => r.data)
-export const getSampleNote   = ()           => API.get('/noteease/sample').then(r => r.data)
+export const getSampleNote   = (template = 'cardiology') => API.get('/noteease/sample', { params: { template } }).then(r => r.data)
 
 // Send a chat message. history = all previous {role, content} turns
 // (NOT including the current message — the API appends it).
@@ -19,7 +19,10 @@ export const sendChat = (message, history = []) =>
     })),
   })
 
-export const postMedSafe  = (medications) => API.post('/medsafe',  { medications }).then(r => r.data)
+export const postMedSafe  = (medications) => {
+  const meds = Array.isArray(medications) ? medications : medications.split(/[,\n]/).map(d => d.trim()).filter(Boolean);
+  return API.post('/medsafe',  { medications: meds }).then(r => r.data)
+}
 export const postNoteEase = (notes, template = 'general') =>
   API.post('/noteease', { notes, template }).then(r => r.data)
 

@@ -63,7 +63,7 @@ export default function NoteEase() {
 
   const handleLoadSample = async () => {
     try {
-      const data = await getSampleNote()
+      const data = await getSampleNote(template)
       setNoteText(data.sample ?? '')
       setResult(null); setError('')
     } catch { setError('Could not load sample note.') }
@@ -257,6 +257,14 @@ e.g. Patient: 58 y/o male, chest pain 8/10, BP 158/94, ST elevation V1-V4 on ECG
               </div>
             </div>
           </div>
+
+          {result.readability_label && (
+            <div style={{ marginTop: '16px', display: 'flex', justifyContent: 'flex-end' }}>
+               <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                 Readability: <strong>{result.readability_label}</strong> (Score: {result.readability_score})
+               </span>
+            </div>
+          )}
 
           <div style={{ marginTop: '16px', padding: '12px 16px', background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: 'var(--r-md)', fontSize: '12px', color: 'var(--text-muted)', lineHeight: 1.7 }}>
             These AI-generated summaries are for informational purposes only and do not constitute medical advice.

@@ -18,38 +18,37 @@ SEVERITY_EMOJI = {
 }
 
 # Korean brand/common names → English drug names
-KOREAN_ALIASES: dict[str, str] = {
-    "타이레놀":   "acetaminophen",
+KOREAN_MAP: dict[str, str] = {
+    "와파린": "warfarin",
+    "아스피린": "aspirin",
     "이부프로펜": "ibuprofen",
-    "아스피린":   "aspirin",
+    "타이레놀": "acetaminophen",
     "메트포르민": "metformin",
-    "리피토":     "atorvastatin",
-    "노바스크":   "amlodipine",
-    "바이아그라": "sildenafil",
-    "쿠마딘":     "warfarin",
-    "나프록센":   "naproxen",
-    "덱시부프로펜": "ibuprofen",
+    "혈압약": "lisinopril",
+    "당뇨약": "metformin",
+    "심장약": "digoxin",
+    "항생제": "amoxicillin",
+    "진통제": "ibuprofen",
+    "해열제": "acetaminophen",
+    "수면제": "zolpidem",
+    "항우울제": "sertraline",
     "클로피도그렐": "clopidogrel",
-    "씨알리스":   "tadalafil",
-    "세트리진":   "cetirizine",
+    "리피토": "atorvastatin",
+    "노바스크": "amlodipine",
+    "바이아그라": "sildenafil",
+    "나프록센": "naproxen",
+    "세트리진": "cetirizine",
     "오메프라졸": "omeprazole",
-    "암로디핀":   "amlodipine",
-    "항생제":     "amoxicillin",
-    "혈압약":     "lisinopril",
-    "당뇨약":     "metformin",
-    "와파린":     "warfarin",
-    "심장약":     "digoxin",
 }
 
 
 def _normalize(name: str) -> str:
-    cleaned = name.strip().lower().replace("-", "_").replace(" ", "_")
-    # Check Korean alias first on original stripped name, then normalized
-    return (
-        KOREAN_ALIASES.get(name.strip())
-        or KOREAN_ALIASES.get(cleaned)
-        or cleaned
-    )
+    cleaned = name.strip().lower()
+    # Check Korean map
+    if cleaned in KOREAN_MAP:
+        return KOREAN_MAP[cleaned]
+
+    return cleaned.replace("-", "_").replace(" ", "_")
 
 
 def _load_interactions() -> list[dict]:

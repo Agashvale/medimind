@@ -9,8 +9,10 @@ import sys
 import tempfile
 from datetime import datetime
 
-from fastapi import FastAPI, HTTPException, UploadFile, File
+from fastapi import FastAPI, HTTPException, UploadFile, File, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from typing import Union, List
 from pydantic import BaseModel
 
 sys.path.insert(0, os.path.dirname(__file__))
@@ -43,9 +45,20 @@ def content_filter(text: str) -> bool:
 
 app = FastAPI(title="MediMind API", version="1.0.0")
 
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    return JSONResponse(
+        status_code=500,
+        content={"error": str(exc), "code": 500},
+    )
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_origins=[
+        "http://localhost:3000",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -153,7 +166,7 @@ class MindCheckRequest(BaseModel):
 
 
 class MedSafeRequest(BaseModel):
-    medications: list[str]
+    medications: Union[List[str], str]
 
 
 class ConsentRequest(BaseModel):
@@ -297,6 +310,10 @@ def smart_fallback(message: str, history: list) -> dict:
 
 # ── Routes ────────────────────────────────────────────────────────────────────
 
+@app.on_event("startup")
+async def startup_event():
+    db.init_db()
+
 @app.get("/api/status")
 def get_status():
     from agents import mindcheck
@@ -322,6 +339,9 @@ def get_status():
 def post_mindcheck(req: MindCheckRequest):
     if not req.message.strip():
         raise HTTPException(status_code=400, detail="Message cannot be empty")
+
+    if len(req.message) > 2000:
+        raise HTTPException(status_code=400, detail="Message exceeds 2000 characters")
 
     if not content_filter(req.message):
         raise HTTPException(status_code=422, detail="content_filtered")
@@ -403,17 +423,25 @@ def post_mindcheck(req: MindCheckRequest):
 
 @app.post("/api/medsafe")
 def post_medsafe(req: MedSafeRequest):
-    if len(req.medications) < 2:
+    meds = req.medications
+    if isinstance(meds, str):
+        meds = [m.strip() for m in re.split(r'[,\n]', meds) if m.strip()]
+
+    if len(meds) < 2:
         raise HTTPException(status_code=400, detail="Provide at least 2 medications")
-    result       = medsafe.analyze(req.medications)
+
+    if any(len(m) > 500 for m in meds):
+        raise HTTPException(status_code=400, detail="One or more medication names exceed 500 characters")
+
+    result       = medsafe.analyze(meds)
     interactions = result.get("interactions", [])
     major_count  = sum(1 for i in interactions if isinstance(i, dict) and i.get("severity") == "major")
-    db.log_drug_check(req.medications, interactions)
+    db.log_drug_check(meds, interactions)
     try:
         update_health_graph("drug_check", {
             "interaction_count": len(interactions),
             "major_count":       major_count,
-            "medications":       req.medications,
+            "medications":       meds,
         })
     except Exception:
         pass
@@ -424,12 +452,33 @@ def post_medsafe(req: MedSafeRequest):
 def post_noteease(req: NoteEaseRequest):
     if not req.notes.strip():
         raise HTTPException(status_code=400, detail="Clinical note cannot be empty")
-    return noteease.summarize(req.notes, template=req.template)
+
+    if len(req.notes) > 5000:
+        raise HTTPException(status_code=400, detail="Notes input exceeds 5000 characters")
+
+    res = noteease.summarize(req.notes, template=req.template)
+
+    # Add readability score
+    try:
+        import textstat
+        score = textstat.flesch_reading_ease(res["patient"])
+        label = ("Easy" if score >= 60 else "Standard" if score >= 30 else "Difficult")
+        res["readability_score"] = score
+        res["readability_label"] = label
+    except Exception:
+        res["readability_score"] = 0
+        res["readability_label"] = "Unknown"
+
+    return res
 
 
 @app.get("/api/noteease/sample")
-def get_sample_note():
-    return {"sample": noteease.SAMPLE_NOTE}
+def get_sample_note(template: str = "cardiology"):
+    from agents.noteease import get_sample
+    sample_text = get_sample(template)
+    if not sample_text:
+        raise HTTPException(status_code=404, detail=f"No sample found for template: {template}")
+    return {"sample": sample_text}
 
 
 @app.get("/api/mood-history")
@@ -540,6 +589,14 @@ def download_report():
             )
         },
     )
+
+
+@app.get("/api/evaluation-metrics")
+def get_evaluation_metrics():
+    try:
+        return db.get_evaluation_metrics()
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 @app.get("/api/ethics-report")
