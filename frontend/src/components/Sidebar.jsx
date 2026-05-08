@@ -1,26 +1,41 @@
 import { useState, useEffect } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
+import {
+  Activity,
+  Brain,
+  ShieldAlert,
+  FileText,
+  Lock,
+  ChevronLeft,
+  ChevronRight,
+  Zap,
+  TrendingUp,
+  AlertCircle,
+  Phone
+} from 'lucide-react'
 import { getDigitalTwin } from '../api'
 
 const MOOD_COLORS = {
-  GOOD:      '#22C55E', NORMAL:    '#22C55E',
+  GOOD:      '#10B981', NORMAL:    '#10B981',
   OKAY:      '#F59E0B', CONCERN:   '#F59E0B',
-  DISTRESSED:'#F97316', CRISIS:    '#EF4444',
+  DISTRESSED:'#EF4444', CRISIS:    '#B91C1C',
 }
 
 const MODULES = [
-  { id: 'twin',      label: 'Digital Twin',   sub: 'Health Intelligence' },
-  { id: 'mindcheck', label: 'MindCheck',      sub: 'Mental Health'       },
-  { id: 'medsafe',   label: 'MedSafe',        sub: 'Drug Safety'         },
-  { id: 'noteease',  label: 'NoteEase',       sub: 'Clinical Notes'      },
-  { id: 'privacy',   label: 'Privacy Center', sub: 'Data & Consent'      },
+  { id: 'twin',      label: 'Digital Twin',   sub: 'Health Intelligence', icon: Activity },
+  { id: 'mindcheck', label: 'MindCheck',      sub: 'Mental Health',       icon: Brain },
+  { id: 'medsafe',   label: 'MedSafe',        sub: 'Drug Safety',         icon: ShieldAlert },
+  { id: 'noteease',  label: 'NoteEase',       sub: 'Clinical Notes',      icon: FileText },
+  { id: 'privacy',   label: 'Privacy Center', sub: 'Data & Consent',      icon: Lock },
 ]
 
 const SCORE_COLOR = (s) =>
-  s >= 80 ? '#22C55E' : s >= 60 ? '#3B82F6' : s >= 40 ? '#F59E0B' : '#EF4444'
+  s >= 80 ? '#10B981' : s >= 60 ? '#3B82F6' : s >= 40 ? '#F59E0B' : '#EF4444'
 
 export default function Sidebar({ status, activeTab, onTabChange }) {
   const [twinScore, setTwinScore] = useState(null)
   const [twinUpdated, setTwinUpdated] = useState(null)
+  const [collapsed, setCollapsed] = useState(false)
 
   useEffect(() => {
     const load = () =>
@@ -37,162 +52,219 @@ export default function Sidebar({ status, activeTab, onTabChange }) {
 
   const connected    = status?.connected ?? false
   const engineKey    = status?.engine_key ?? 'rule-based'
-  const engineMode   = engineKey === 'groq' ? 'Groq API Active'
-                     : engineKey === 'ollama' ? 'Ollama Active'
-                     : 'Offline Mode'
+  const engineMode   = engineKey === 'groq' ? 'Groq AI'
+                     : engineKey === 'ollama' ? 'Ollama'
+                     : 'Offline'
   const todayMood    = status?.today_mood
   const streak       = status?.streak ?? 0
   const tip          = status?.wellness_tip ?? ''
-  const moodColor    = todayMood ? (MOOD_COLORS[todayMood.mood_level] ?? '#9AA5B4') : null
-  const statusDotColor = connected ? '#22C55E' : '#F59E0B'
+  const moodColor    = todayMood ? (MOOD_COLORS[todayMood.mood_level] ?? '#94A3B8') : null
+  const statusDotColor = connected ? '#10B981' : '#F59E0B'
 
   return (
-    <nav style={{
-      width: '208px', flexShrink: 0,
-      background: 'var(--navy-900)',
-      display: 'flex', flexDirection: 'column',
-      height: '100vh', overflowY: 'auto',
-      borderRight: '1px solid rgba(255,255,255,0.05)',
-    }}>
-      {/* Logo */}
-      <div style={{ padding: '24px 20px 20px', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-        <div style={{ fontFamily: 'var(--font-display)', fontSize: '17px', fontWeight: 700, color: '#FFFFFF', letterSpacing: '-0.3px' }}>
-          MediMind
-        </div>
-        <div style={{ fontSize: '10px', color: 'rgba(255,255,255,0.3)', marginTop: '2px', fontFamily: 'var(--font-mono)', letterSpacing: '0.08em' }}>
-          DIGITAL TWIN
-        </div>
-      </div>
+    <motion.nav
+      animate={{ width: collapsed ? 80 : 260 }}
+      transition={{ type: 'spring', damping: 20, stiffness: 100 }}
+      style={{
+        flexShrink: 0,
+        background: 'var(--navy-900)',
+        display: 'flex',
+        flexDirection: 'column',
+        height: '100vh',
+        overflow: 'hidden',
+        borderRight: '1px solid rgba(255,255,255,0.08)',
+        position: 'relative',
+        zIndex: 50,
+        boxShadow: '4px 0 24px rgba(0,0,0,0.3)'
+      }}
+    >
+      {/* Collapse Toggle */}
+      <button
+        onClick={() => setCollapsed(!collapsed)}
+        style={{
+          position: 'absolute',
+          right: -12,
+          top: 32,
+          width: 24,
+          height: 24,
+          borderRadius: '50%',
+          background: 'var(--navy-700)',
+          border: '1px solid rgba(255,255,255,0.1)',
+          color: '#FFF',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          cursor: 'pointer',
+          zIndex: 100,
+          boxShadow: '0 2px 8px rgba(0,0,0,0.4)'
+        }}
+      >
+        {collapsed ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
+      </button>
 
-      {/* System status */}
-      <div style={{ padding: '14px 20px', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-        <div className="label" style={{ color: 'rgba(255,255,255,0.2)', marginBottom: '8px' }}>System</div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+      {/* Logo Section */}
+      <div style={{ padding: '32px 24px', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <div style={{
-            width: '6px', height: '6px', borderRadius: '50%',
-            background: statusDotColor,
-            boxShadow: connected ? '0 0 6px rgba(34,197,94,0.6)' : '0 0 6px rgba(245,158,11,0.6)',
-            animation: 'pulse 2s infinite',
-          }} />
-          <span style={{ fontSize: '12px', fontWeight: 500, color: 'rgba(255,255,255,0.7)' }}>
-            {engineMode}
-          </span>
-        </div>
-      </div>
-
-      {/* Digital Twin live score */}
-      {twinScore !== null && (
-        <div style={{ padding: '14px 20px', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-          <div className="label" style={{ color: 'rgba(255,255,255,0.2)', marginBottom: '8px' }}>Health Score</div>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px' }}>
-            <div style={{ fontFamily: 'var(--font-display)', fontSize: '30px', fontWeight: 700, color: SCORE_COLOR(twinScore), lineHeight: 1 }}>
-              {twinScore}
-            </div>
-            <div style={{ fontSize: '10px', color: 'rgba(255,255,255,0.3)' }}>/ 100</div>
+            width: 32, height: 32,
+            borderRadius: '8px',
+            background: 'linear-gradient(135deg, var(--blue-600), var(--blue-400))',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            flexShrink: 0
+          }}>
+            <Activity size={18} color="#FFF" />
           </div>
-          {twinUpdated && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '5px', marginTop: '4px' }}>
-              <div style={{ width: '5px', height: '5px', borderRadius: '50%', background: '#22C55E', animation: 'pulse 2s infinite' }} />
-              <span style={{ fontSize: '10px', color: 'rgba(255,255,255,0.25)', fontFamily: 'var(--font-mono)' }}>
-                Live · {twinUpdated}
-              </span>
-            </div>
+          {!collapsed && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              style={{ overflow: 'hidden', whiteSpace: 'nowrap' }}
+            >
+              <div style={{ fontFamily: 'var(--font-display)', fontSize: '18px', fontWeight: 700, color: '#FFFFFF', letterSpacing: '-0.5px' }}>
+                MediMind
+              </div>
+              <div style={{ fontSize: '10px', color: 'var(--blue-400)', fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+                Precision Health
+              </div>
+            </motion.div>
           )}
         </div>
-      )}
+      </div>
 
-      {/* Today's wellness */}
-      <div style={{ padding: '14px 20px', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-        <div className="label" style={{ color: 'rgba(255,255,255,0.2)', marginBottom: '10px' }}>Today&apos;s Mood</div>
-        {todayMood ? (
-          <>
-            <div style={{ fontFamily: 'var(--font-display)', fontSize: '30px', fontWeight: 700, color: moodColor, lineHeight: 1 }}>
-              {todayMood.mood_score}
+      <div style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden' }} className="custom-scrollbar">
+        {/* System Status */}
+        {!collapsed && (
+          <div style={{ padding: '20px 24px 10px' }}>
+            <div className="label" style={{ color: 'rgba(255,255,255,0.3)', marginBottom: '12px', fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              Intelligence
             </div>
-            <div style={{ fontSize: '10px', color: 'rgba(255,255,255,0.3)', marginTop: '2px' }}>out of 10</div>
-            <div style={{ fontSize: '11px', fontWeight: 600, color: moodColor, marginTop: '5px' }}>
-              {todayMood.mood_level}
+            <div style={{
+              display: 'flex', alignItems: 'center', gap: '10px',
+              padding: '10px 12px', background: 'rgba(255,255,255,0.03)',
+              borderRadius: '8px', border: '1px solid rgba(255,255,255,0.05)'
+            }}>
+              <div style={{
+                width: '8px', height: '8px', borderRadius: '50%',
+                background: statusDotColor,
+                boxShadow: `0 0 10px ${statusDotColor}66`,
+                animation: 'pulse 2s infinite',
+              }} />
+              <span style={{ fontSize: '12px', fontWeight: 600, color: 'rgba(255,255,255,0.8)' }}>
+                {engineMode}
+              </span>
+              <Zap size={12} color="var(--blue-400)" style={{ marginLeft: 'auto' }} />
             </div>
-            {streak > 0 && (
-              <div style={{ fontSize: '10px', color: '#F59E0B', fontWeight: 500, marginTop: '6px' }}>
-                {streak}-day streak
+          </div>
+        )}
+
+        {/* Modules Navigation */}
+        <div style={{ padding: '20px 0' }}>
+          {!collapsed && (
+            <div className="label" style={{ padding: '0 24px', color: 'rgba(255,255,255,0.3)', marginBottom: '8px', fontSize: '10px', textTransform: 'uppercase' }}>
+              Health Suite
+            </div>
+          )}
+          {MODULES.map(item => {
+            const isActive = activeTab === item.id
+            const Icon = item.icon
+            return (
+              <button
+                key={item.id}
+                onClick={() => onTabChange(item.id)}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  width: '100%',
+                  textAlign: 'left',
+                  padding: collapsed ? '12px 0' : '12px 24px',
+                  justifyContent: collapsed ? 'center' : 'flex-start',
+                  background: isActive ? 'rgba(59,130,246,0.1)' : 'transparent',
+                  border: 'none',
+                  borderLeft: isActive ? '3px solid var(--blue-500)' : '3px solid transparent',
+                  cursor: 'pointer',
+                  transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+                  color: isActive ? '#FFF' : 'rgba(255,255,255,0.5)',
+                }}
+                className="sidebar-item"
+              >
+                <Icon size={20} style={{
+                  flexShrink: 0,
+                  color: isActive ? 'var(--blue-400)' : 'inherit',
+                  transition: 'color 0.2s'
+                }} />
+                {!collapsed && (
+                  <div style={{ marginLeft: '12px', overflow: 'hidden' }}>
+                    <div style={{ fontSize: '14px', fontWeight: 500, whiteSpace: 'nowrap' }}>
+                      {item.label}
+                    </div>
+                    <div style={{ fontSize: '10px', color: 'rgba(255,255,255,0.3)', marginTop: '2px', whiteSpace: 'nowrap' }}>
+                      {item.id === 'twin' && twinScore ? `Health Score: ${twinScore}` : item.sub}
+                    </div>
+                  </div>
+                )}
+                {isActive && !collapsed && (
+                  <motion.div
+                    layoutId="active-pill"
+                    style={{ marginLeft: 'auto', width: 4, height: 4, borderRadius: '50%', background: 'var(--blue-400)' }}
+                  />
+                )}
+              </button>
+            )
+          })}
+        </div>
+
+        {/* Vital Metrics - Only when expanded */}
+        <AnimatePresence>
+          {!collapsed && (
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              style={{ padding: '0 24px 20px' }}
+            >
+              <div className="label" style={{ color: 'rgba(255,255,255,0.3)', marginBottom: '12px', fontSize: '10px', textTransform: 'uppercase' }}>
+                Vitals Snapshot
               </div>
-            )}
-          </>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <div style={{ padding: '12px', background: 'rgba(255,255,255,0.03)', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)' }}>
+                  <div style={{ fontSize: '10px', color: 'rgba(255,255,255,0.4)', marginBottom: '4px' }}>Mood</div>
+                  <div style={{ fontSize: '16px', fontWeight: 700, color: moodColor || '#FFF', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                    {todayMood?.mood_score || '--'}
+                    <TrendingUp size={12} />
+                  </div>
+                </div>
+                <div style={{ padding: '12px', background: 'rgba(255,255,255,0.03)', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)' }}>
+                  <div style={{ fontSize: '10px', color: 'rgba(255,255,255,0.4)', marginBottom: '4px' }}>Streak</div>
+                  <div style={{ fontSize: '16px', fontWeight: 700, color: '#F59E0B' }}>
+                    {streak} <span style={{ fontSize: '10px', fontWeight: 500 }}>days</span>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+
+      {/* Footer info */}
+      <div style={{ padding: '20px', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+        {!collapsed ? (
+          <div style={{ background: 'rgba(185,28,28,0.05)', padding: '12px', borderRadius: '10px', border: '1px solid rgba(185,28,28,0.1)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#EF4444', marginBottom: '8px' }}>
+              <Phone size={12} />
+              <span style={{ fontSize: '10px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Emergency Line</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span style={{ fontSize: '14px', fontWeight: 700, color: '#FFF', fontFamily: 'var(--font-mono)' }}>119</span>
+              <span style={{ fontSize: '9px', color: 'rgba(255,255,255,0.4)' }}>Korea 24/7</span>
+            </div>
+          </div>
         ) : (
-          <div style={{ fontSize: '12px', color: 'rgba(255,255,255,0.25)' }}>No check-in yet</div>
+          <div style={{ display: 'flex', justifyContent: 'center' }}>
+            <AlertCircle size={20} color="#EF4444" />
+          </div>
         )}
       </div>
-
-      {/* Navigation */}
-      <div style={{ padding: '12px 0', flex: 1 }}>
-        <div className="label" style={{ padding: '0 20px', color: 'rgba(255,255,255,0.2)', marginBottom: '4px' }}>
-          Modules
-        </div>
-        {MODULES.map(item => {
-          const isActive = activeTab === item.id
-          const isTwin   = item.id === 'twin'
-          return (
-            <button
-              key={item.id}
-              onClick={() => onTabChange(item.id)}
-              style={{
-                display: 'block', width: '100%', textAlign: 'left',
-                padding: '10px 20px',
-                background: isActive ? 'rgba(33,150,243,0.12)' : 'transparent',
-                border: 'none',
-                borderLeft: isActive ? '2px solid var(--blue-400)' : '2px solid transparent',
-                cursor: 'pointer',
-                transition: 'all 0.15s ease',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
-                <div style={{ fontSize: '13px', fontWeight: 500, color: isActive ? '#FFFFFF' : 'rgba(255,255,255,0.5)', transition: 'color 0.15s' }}>
-                  {item.label}
-                </div>
-                {isTwin && (
-                  <div style={{ width: '5px', height: '5px', borderRadius: '50%', background: '#22C55E', animation: 'pulse 2s infinite', flexShrink: 0 }} />
-                )}
-              </div>
-              <div style={{ fontSize: '10px', color: 'rgba(255,255,255,0.25)', marginTop: '1px' }}>
-                {isTwin && twinScore !== null
-                  ? `Score ${twinScore}/100`
-                  : item.sub}
-              </div>
-            </button>
-          )
-        })}
-      </div>
-
-      {/* Clinical tip */}
-      {tip && (
-        <div style={{ padding: '14px 20px', borderTop: '1px solid rgba(255,255,255,0.06)', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-          <div className="label" style={{ color: 'rgba(255,255,255,0.2)', marginBottom: '6px' }}>Clinical Tip</div>
-          <div style={{ fontSize: '11px', lineHeight: 1.7, color: 'rgba(255,255,255,0.35)', fontStyle: 'italic' }}>
-            &ldquo;{tip}&rdquo;
-          </div>
-        </div>
-      )}
-
-      {/* Emergency */}
-      <div style={{ padding: '14px 20px' }}>
-        <div className="label" style={{ color: 'rgba(185,28,28,0.7)', marginBottom: '8px' }}>
-          Emergency &mdash; Korea
-        </div>
-        {[
-          { label: 'Crisis Line', number: '1393',      note: '24/7' },
-          { label: 'Counseling',  number: '1577-0199', note: null   },
-          { label: 'Emergency',   number: '119',       note: null   },
-        ].map(e => (
-          <div key={e.number} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '5px' }}>
-            <span style={{ fontSize: '10px', color: 'rgba(255,255,255,0.25)' }}>{e.label}</span>
-            <span style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', fontWeight: 500, color: 'rgba(252,165,165,0.8)' }}>
-              {e.number}
-              {e.note && <span style={{ fontSize: '9px', color: 'rgba(252,165,165,0.4)', marginLeft: '4px' }}>{e.note}</span>}
-            </span>
-          </div>
-        ))}
-      </div>
-    </nav>
+    </motion.nav>
   )
 }

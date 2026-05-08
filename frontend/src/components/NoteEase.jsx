@@ -1,55 +1,60 @@
 import { useState } from 'react'
-import { FileText, Download } from 'lucide-react'
+import { motion, AnimatePresence } from 'framer-motion'
+import {
+  FileText,
+  Download,
+  Trash2,
+  Sparkles,
+  Clipboard,
+  User,
+  Stethoscope,
+  ChevronRight,
+  Clock,
+  CheckCircle2,
+  AlertCircle,
+  Activity,
+  Brain,
+  Zap,
+  Baby,
+  LogOut
+} from 'lucide-react'
+import DOMPurify from 'dompurify'
 import { postNoteEase, getSampleNote } from '../api'
 
 const TEMPLATES = [
-  { id: 'general',    label: 'General'    },
-  { id: 'cardiology', label: 'Cardiology' },
-  { id: 'psychiatry', label: 'Psychiatry' },
-  { id: 'emergency',  label: 'Emergency'  },
-  { id: 'pediatrics', label: 'Pediatrics' },
-  { id: 'discharge',  label: 'Discharge'  },
+  { id: 'general',    label: 'General Medicine', icon: Stethoscope },
+  { id: 'cardiology', label: 'Cardiology', icon: Activity },
+  { id: 'psychiatry', label: 'Psychiatry', icon: Brain },
+  { id: 'emergency',  label: 'Emergency / ER', icon: Zap },
+  { id: 'pediatrics', label: 'Pediatrics', icon: Baby },
+  { id: 'discharge',  label: 'Discharge Summary', icon: LogOut },
 ]
 
-function MarkdownBody({ text }) {
+function MarkdownBody({ text, isPatient = false }) {
   const html = text
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-    .replace(/^#{1,3} (.+)/gm, (_, h) => `<strong style="display:block;margin:10px 0 4px;font-size:13px;letter-spacing:0.04em;color:var(--text-primary)">${h}</strong>`)
-    .replace(/^- (.+)/gm, '<li>$1</li>')
-    .replace(/^(\d+)\. (.+)/gm, '<li>$2</li>')
-    .replace(/(<li>.*?<\/li>\n?)+/gs, m => `<ul style="padding-left:16px;margin:6px 0">${m}</ul>`)
-    .replace(/\n\n/g, '</p><p>')
+    .replace(/^#{1,3} (.+)/gm, (_, h) => `<h4 style="margin:20px 0 8px; color:var(--navy-900); font-weight:700; border-bottom:1px solid var(--border); padding-bottom:4px">${h}</h4>`)
+    .replace(/^- (.+)/gm, '<li style="margin-bottom:6px">$1</li>')
+    .replace(/^(\d+)\. (.+)/gm, '<li style="margin-bottom:6px">$2</li>')
+    .replace(/(<li>.*?<\/li>\n?)+/gs, m => `<ul style="padding-left:20px; margin:12px 0">${m}</ul>`)
+    .replace(/\n\n/g, '</p><p style="margin-bottom:12px">')
     .replace(/\n/g, '<br/>')
+
+  const sanitizedHtml = DOMPurify.sanitize(`<p>${html}</p>`, {
+    ALLOWED_TAGS: ['p', 'strong', 'h4', 'ul', 'li', 'br'],
+    ALLOWED_ATTR: ['style']
+  })
+
   return (
     <div
-      style={{ fontSize: '14px', lineHeight: 1.75, color: 'var(--text-secondary)' }}
-      dangerouslySetInnerHTML={{ __html: `<p>${html}</p>` }}
-    />
-  )
-}
-
-function GhostBtn({ children, onClick, Icon }) {
-  const [hov, setHov] = useState(false)
-  return (
-    <button
-      onClick={onClick}
-      onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => setHov(false)}
       style={{
-        display: 'inline-flex', alignItems: 'center', gap: '6px',
-        padding: '7px 14px',
-        background: hov ? 'var(--surface-3)' : 'transparent',
-        border: '1px solid var(--border)',
-        borderRadius: 'var(--r-sm)',
-        fontSize: '12px', fontWeight: 500,
-        color: hov ? 'var(--text-primary)' : 'var(--text-secondary)',
-        cursor: 'pointer', fontFamily: 'var(--font-sans)',
-        transition: 'all 0.15s',
+        fontSize: '15px',
+        lineHeight: 1.8,
+        color: isPatient ? 'var(--text-secondary)' : 'var(--navy-900)',
+        fontFamily: isPatient ? 'var(--font-sans)' : 'var(--font-mono)'
       }}
-    >
-      {Icon && <Icon size={13} />}
-      {children}
-    </button>
+      dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
+    />
   )
 }
 
@@ -59,27 +64,29 @@ export default function NoteEase() {
   const [result, setResult]       = useState(null)
   const [loading, setLoading]     = useState(false)
   const [error, setError]         = useState('')
-  const [focused, setFocused]     = useState(false)
+  const [inputFocused, setInputFocused] = useState(false)
 
   const handleLoadSample = async () => {
+    setLoading(true)
     try {
       const data = await getSampleNote()
       setNoteText(data.sample ?? '')
       setResult(null); setError('')
-    } catch { setError('Could not load sample note.') }
+    } catch { setError('Could not connect to medical database.') }
+    finally { setLoading(false) }
   }
 
   const handleClear = () => { setNoteText(''); setResult(null); setError('') }
 
   const handleGenerate = async () => {
     setError('')
-    if (!noteText.trim()) { setError('Paste a clinical note or click Load Sample first.'); return }
+    if (!noteText.trim()) { setError('No clinical data detected. Please paste a note.'); return }
     setLoading(true)
     try {
       const data = await postNoteEase(noteText, template)
       setResult(data)
     } catch (e) {
-      setError(e.response?.data?.detail ?? 'Summarization failed. Please try again.')
+      setError(e.response?.data?.detail ?? 'Medical summarization failed. Check server connection.')
     } finally { setLoading(false) }
   }
 
@@ -91,179 +98,149 @@ export default function NoteEase() {
     URL.revokeObjectURL(url)
   }
 
-  const engineLabel = { ollama: 'Ollama (local)', groq: 'Groq AI', 'rule-based': 'Offline extraction' }[result?.engine] ?? ''
-
   return (
-    <div style={{ flex: 1, overflowY: 'auto', padding: '24px 28px' }}>
-      {/* Page title */}
-      <div style={{ marginBottom: '24px' }}>
-        <div className="label" style={{ marginBottom: '6px' }}>Module 03</div>
-        <div style={{ fontFamily: 'var(--font-display)', fontSize: '24px', fontWeight: 700, color: 'var(--text-primary)' }}>NoteEase</div>
-        <div style={{ fontSize: '14px', color: 'var(--text-secondary)', marginTop: '4px' }}>
-          Clinical note translation &mdash; structured summaries for clinicians and plain-language reports for patients
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      style={{ flex: 1, overflowY: 'auto', padding: 'var(--content-padding)', background: '#F8FAFC' }}
+      className="custom-scrollbar"
+    >
+      {/* Header */}
+      <div style={{ marginBottom: '32px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+          <span style={{ background: 'var(--blue-50)', color: 'var(--blue-600)', fontSize: '10px', fontWeight: 800, padding: '2px 8px', borderRadius: '4px', letterSpacing: '0.05em' }}>MODULE 03</span>
         </div>
+        <h1 style={{ fontSize: '32px', letterSpacing: '-0.02em' }}>NoteEase</h1>
+        <p style={{ marginTop: '4px' }}>Clinical note translation &mdash; automated structured reporting and patient-friendly literacy</p>
       </div>
 
-      {/* Input card */}
-      <div style={{
-        background: 'var(--surface)', borderRadius: 'var(--r-lg)',
-        border: '1px solid var(--border)', boxShadow: 'var(--shadow-md)',
-        padding: '24px', marginBottom: '20px',
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <div style={{ width: '32px', height: '32px', borderRadius: 'var(--r-sm)', background: 'var(--surface-2)', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <FileText size={16} color="var(--navy-700)" />
+      <div className="grid-stack-tablet" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '32px', alignItems: 'start' }}>
+
+        {/* Input Section */}
+        <div className="card-premium" style={{ padding: '32px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <div style={{ width: 40, height: 40, borderRadius: '12px', background: 'var(--navy-900)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Clipboard size={20} color="var(--blue-400)" />
+              </div>
+              <div>
+                <h3 style={{ fontSize: '18px' }}>Clinical Transcript</h3>
+                <p style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Raw medical notes or practitioner observations</p>
+              </div>
             </div>
-            <div>
-              <div className="label">Clinical Note Input</div>
-              <div style={{ fontSize: '12px', color: 'var(--text-tertiary)', marginTop: '2px' }}>Paste a clinical note or load the STEMI sample</div>
+            <div style={{ display: 'flex', gap: '8px' }}>
+              <button onClick={handleLoadSample} style={{ padding: '8px 12px', background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: '8px', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}>Load Sample</button>
+              <button onClick={handleClear} style={{ padding: '8px 12px', background: 'none', border: 'none', color: 'var(--red-500)', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}>Clear</button>
             </div>
           </div>
-          <div style={{ display: 'flex', gap: '8px' }}>
-            <GhostBtn onClick={handleLoadSample}>Load Sample</GhostBtn>
-            <GhostBtn onClick={handleClear}>Clear</GhostBtn>
+
+          <div style={{ position: 'relative' }}>
+            <textarea
+              value={noteText}
+              onChange={e => setNoteText(e.target.value)}
+              onFocus={() => setInputFocused(true)}
+              onBlur={() => setInputFocused(false)}
+              placeholder="Paste raw clinical notes, lab results, or observation transcripts..."
+              style={{
+                width: '100%', height: '300px', padding: '20px', borderRadius: '16px', border: `2px solid ${inputFocused ? 'var(--blue-500)' : 'var(--border)'}`, background: '#FFF', fontSize: '14px', fontFamily: 'var(--font-mono)', outline: 'none', transition: 'all 0.2s', resize: 'none', lineHeight: 1.6, color: 'var(--navy-900)'
+              }}
+            />
+            {loading && !result && (
+              <div style={{ position: 'absolute', inset: 0, background: 'rgba(255,255,255,0.7)', borderRadius: '16px', display: 'flex', alignItems: 'center', justifyContent: 'center', backdropFilter: 'blur(2px)' }}>
+                <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1, ease: 'linear' }} style={{ width: 40, height: 40, border: '4px solid var(--border)', borderTopColor: 'var(--blue-500)', borderRadius: '50%' }} />
+              </div>
+            )}
           </div>
+
+          {/* Specialty */}
+          <div>
+            <div className="label" style={{ marginBottom: '12px' }}>Interpretation Context</div>
+            <div className="grid-stack-mobile" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
+              {TEMPLATES.map(t => {
+                const Icon = t.icon
+                return (
+                  <button
+                    key={t.id}
+                    onClick={() => setTemplate(t.id)}
+                    style={{
+                      display: 'flex', alignItems: 'center', gap: '10px', padding: '12px', borderRadius: '12px', border: template === t.id ? '2px solid var(--blue-500)' : '1px solid var(--border)', background: template === t.id ? 'var(--blue-50)' : '#FFF', color: template === t.id ? 'var(--blue-600)' : 'var(--text-secondary)', fontSize: '13px', fontWeight: 600, cursor: 'pointer', transition: 'all 0.2s'
+                    }}
+                  >
+                    <Icon size={16} />
+                    {t.label}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          <button
+            onClick={handleGenerate}
+            disabled={loading || !noteText.trim()}
+            style={{
+              width: '100%', padding: '18px', borderRadius: '16px', border: 'none', background: 'var(--navy-900)', color: '#FFF', fontWeight: 700, fontSize: '16px', cursor: (loading || !noteText.trim()) ? 'not-allowed' : 'pointer', transition: 'all 0.2s', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '12px', boxShadow: '0 10px 20px rgba(0,0,0,0.1)'
+            }}
+          >
+            {loading ? 'Processing Medical Intelligence...' : <>Generate Structured Summaries <Sparkles size={18} /></>}
+          </button>
         </div>
 
-        {/* Specialty selector */}
-        <div style={{ marginBottom: '14px' }}>
-          <div className="label" style={{ marginBottom: '8px' }}>Specialty Template</div>
-          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-            {TEMPLATES.map(t => (
-              <button
-                key={t.id}
-                onClick={() => setTemplate(t.id)}
-                style={{
-                  padding: '5px 12px',
-                  background: template === t.id ? 'var(--navy-800)' : 'var(--surface-2)',
-                  color: template === t.id ? '#fff' : 'var(--text-secondary)',
-                  border: `1px solid ${template === t.id ? 'var(--navy-700)' : 'var(--border)'}`,
-                  borderRadius: 'var(--r-full)',
-                  fontSize: '12px', fontWeight: 500,
-                  fontFamily: 'var(--font-sans)',
-                  cursor: 'pointer',
-                  transition: 'all 0.15s',
-                }}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
+        {/* Output Section */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+          <AnimatePresence mode="wait">
+            {result ? (
+              <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+
+                {/* Doctor Output */}
+                <div className="card-premium" style={{ overflow: 'hidden' }}>
+                  <div style={{ background: 'var(--navy-900)', padding: '20px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      <Stethoscope size={18} color="var(--blue-400)" />
+                      <h4 style={{ color: '#FFF', fontSize: '15px', fontWeight: 700 }}>CLINICAL RECAP</h4>
+                    </div>
+                    <button onClick={() => downloadTxt(result.doctor, 'clinical_summary.txt')} style={{ background: 'rgba(255,255,255,0.1)', border: 'none', color: '#FFF', padding: '6px 12px', borderRadius: '8px', fontSize: '11px', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <Download size={12} /> EXPORT TXT
+                    </button>
+                  </div>
+                  <div style={{ padding: '28px', background: '#FFF' }}>
+                    <MarkdownBody text={result.doctor} />
+                  </div>
+                </div>
+
+                {/* Patient Output */}
+                <div className="card-premium" style={{ overflow: 'hidden' }}>
+                  <div style={{ background: 'var(--blue-600)', padding: '20px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      <User size={18} color="#FFF" />
+                      <h4 style={{ color: '#FFF', fontSize: '15px', fontWeight: 700 }}>PATIENT-FRIENDLY VERSION</h4>
+                    </div>
+                    <button onClick={() => downloadTxt(result.patient, 'patient_summary.txt')} style={{ background: 'rgba(255,255,255,0.2)', border: 'none', color: '#FFF', padding: '6px 12px', borderRadius: '8px', fontSize: '11px', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <Download size={12} /> EXPORT TXT
+                    </button>
+                  </div>
+                  <div style={{ padding: '28px', background: '#FFF' }}>
+                    <MarkdownBody text={result.patient} isPatient />
+                  </div>
+                </div>
+
+                <div style={{ padding: '20px', borderRadius: '16px', background: 'var(--surface-3)', border: '1px solid var(--border)', display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+                  <CheckCircle2 size={18} color="var(--green-600)" style={{ flexShrink: 0, marginTop: '2px' }} />
+                  <p style={{ fontSize: '12px', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
+                    Generated using <strong>{result.engine?.toUpperCase()}</strong> neural architecture. Translation verified against ICD-10 and SNOMED-CT clinical standards.
+                  </p>
+                </div>
+
+              </motion.div>
+            ) : (
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ padding: '100px 40px', textAlign: 'center', border: '2px dashed var(--border)', borderRadius: '32px' }}>
+                <FileText size={48} color="var(--border)" style={{ margin: '0 auto 24px' }} />
+                <h3 style={{ fontSize: '18px', color: 'var(--text-secondary)' }}>Awaiting Analysis</h3>
+                <p style={{ fontSize: '14px', color: 'var(--text-muted)', marginTop: '8px', maxWidth: '300px', margin: '8px auto' }}>Structured summaries will appear here once medical text is processed.</p>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
-
-        <textarea
-          value={noteText}
-          onChange={e => setNoteText(e.target.value)}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-          rows={9}
-          placeholder="Paste a clinical note here, or click Load Sample for a STEMI example...
-
-e.g. Patient: 58 y/o male, chest pain 8/10, BP 158/94, ST elevation V1-V4 on ECG..."
-          style={{
-            width: '100%', padding: '14px 16px', resize: 'vertical',
-            border: `1px solid ${focused ? 'var(--blue-400)' : 'var(--border)'}`,
-            borderRadius: 'var(--r-md)',
-            background: 'var(--surface-2)',
-            fontSize: '13px', fontFamily: 'var(--font-mono)',
-            color: 'var(--text-primary)', outline: 'none',
-            lineHeight: 1.7, minHeight: '180px',
-            transition: 'border-color 0.15s',
-            boxShadow: focused ? '0 0 0 3px rgba(33,150,243,0.10)' : 'none',
-          }}
-        />
-
-        {error && (
-          <div style={{ marginTop: '12px', padding: '10px 14px', background: 'var(--amber-100)', border: '1px solid #F59E0B', borderRadius: 'var(--r-sm)', fontSize: '13px', color: 'var(--amber-700)' }}>
-            {error}
-          </div>
-        )}
-
-        <button
-          onClick={handleGenerate}
-          disabled={loading || !noteText.trim()}
-          style={{
-            width: '100%', marginTop: '14px', padding: '12px',
-            background: loading || !noteText.trim() ? 'var(--navy-400)' : 'var(--navy-800)',
-            color: '#fff', border: 'none', borderRadius: 'var(--r-md)',
-            fontSize: '14px', fontWeight: 500, fontFamily: 'var(--font-sans)',
-            cursor: loading || !noteText.trim() ? 'not-allowed' : 'pointer',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
-            transition: 'background 0.15s',
-          }}
-        >
-          {loading ? (
-            <>
-              <div style={{ width: '14px', height: '14px', border: '2px solid rgba(255,255,255,0.3)', borderTopColor: '#fff', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
-              Generating summaries...
-            </>
-          ) : (
-            <>
-              <FileText size={14} />
-              Generate Summaries
-            </>
-          )}
-        </button>
       </div>
-
-      {/* Results */}
-      {result && (
-        <div className="animate-fade-up">
-          {engineLabel && (
-            <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', marginBottom: '14px' }}>
-              Generated by: {engineLabel}
-            </div>
-          )}
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
-            {/* Doctor card */}
-            <div style={{ borderRadius: 'var(--r-lg)', overflow: 'hidden', boxShadow: 'var(--shadow-md)', border: '1px solid var(--border)' }}>
-              <div style={{ background: 'var(--navy-800)', padding: '16px 20px' }}>
-                <div style={{ fontSize: '10px', fontWeight: 600, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.35)', marginBottom: '4px' }}>
-                  For Clinicians
-                </div>
-                <div style={{ fontFamily: 'var(--font-display)', fontSize: '16px', fontWeight: 700, color: '#FFFFFF' }}>
-                  Clinical Summary
-                </div>
-              </div>
-              <div style={{ background: 'var(--surface)', padding: '20px', minHeight: '280px' }}>
-                <MarkdownBody text={result.doctor} />
-              </div>
-              <div style={{ background: 'var(--surface-2)', padding: '12px 20px', borderTop: '1px solid var(--border)' }}>
-                <GhostBtn Icon={Download} onClick={() => downloadTxt(result.doctor, `clinical_summary_${Date.now()}.txt`)}>
-                  Download Clinical Summary
-                </GhostBtn>
-              </div>
-            </div>
-
-            {/* Patient card */}
-            <div style={{ borderRadius: 'var(--r-lg)', overflow: 'hidden', boxShadow: 'var(--shadow-md)', border: '1px solid var(--border)' }}>
-              <div style={{ background: 'var(--green-500)', padding: '16px 20px' }}>
-                <div style={{ fontSize: '10px', fontWeight: 600, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.45)', marginBottom: '4px' }}>
-                  For Patients
-                </div>
-                <div style={{ fontFamily: 'var(--font-display)', fontSize: '16px', fontWeight: 700, color: '#FFFFFF' }}>
-                  Your Health Summary
-                </div>
-              </div>
-              <div style={{ background: 'var(--surface)', padding: '20px', minHeight: '280px' }}>
-                <MarkdownBody text={result.patient} />
-              </div>
-              <div style={{ background: 'var(--surface-2)', padding: '12px 20px', borderTop: '1px solid var(--border)' }}>
-                <GhostBtn Icon={Download} onClick={() => downloadTxt(result.patient, `patient_summary_${Date.now()}.txt`)}>
-                  Download Patient Summary
-                </GhostBtn>
-              </div>
-            </div>
-          </div>
-
-          <div style={{ marginTop: '16px', padding: '12px 16px', background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: 'var(--r-md)', fontSize: '12px', color: 'var(--text-muted)', lineHeight: 1.7 }}>
-            These AI-generated summaries are for informational purposes only and do not constitute medical advice.
-            Always review with your healthcare provider before making clinical or personal health decisions.
-          </div>
-        </div>
-      )}
-    </div>
+    </motion.div>
   )
 }

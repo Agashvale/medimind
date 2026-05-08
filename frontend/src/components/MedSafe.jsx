@@ -1,49 +1,43 @@
 import { useState, useEffect } from 'react'
-import { Activity, AlertTriangle, CheckCircle, XCircle } from 'lucide-react'
+import { motion, AnimatePresence } from 'framer-motion'
+import {
+  ShieldAlert,
+  Pill,
+  Search,
+  AlertTriangle,
+  CheckCircle2,
+  Info,
+  Activity,
+  FileText,
+  Trash2,
+  Plus
+} from 'lucide-react'
 import { postMedSafe, getKnownDrugs } from '../api'
+import { CardSkeleton } from './Skeleton'
+import Tooltip from './Tooltip'
 
-const SEV = {
-  major:    { color: 'var(--red-700)',   bg: 'var(--red-100)',   border: '#C62828', action: 'Consult your doctor immediately',   Icon: XCircle },
-  moderate: { color: 'var(--amber-700)', bg: 'var(--amber-100)', border: '#E65100', action: 'Inform your doctor at next visit',   Icon: AlertTriangle },
-  minor:    { color: 'var(--green-700)', bg: 'var(--green-100)', border: '#2E7D32', action: 'Routine monitoring advised',          Icon: CheckCircle },
-  safe:     { color: 'var(--green-700)', bg: 'var(--green-100)', border: '#2E7D32', action: 'No action required',                 Icon: CheckCircle },
-}
-
-const BANNER = {
-  MAJOR:    { bg: 'var(--red-100)',   border: '#C62828', color: 'var(--red-700)',   title: 'MAJOR INTERACTION DETECTED' },
-  MODERATE: { bg: 'var(--amber-100)', border: '#E65100', color: 'var(--amber-700)', title: 'MODERATE INTERACTION — MONITOR CLOSELY' },
-  MINOR:    { bg: 'var(--green-100)', border: '#2E7D32', color: 'var(--green-700)', title: 'MINOR INTERACTION ONLY' },
-  SAFE:     { bg: 'var(--green-100)', border: '#2E7D32', color: 'var(--green-700)', title: 'NO INTERACTIONS FOUND' },
-}
-
-function HovBtn({ children, onClick, primary, small, disabled, style = {} }) {
-  const [hov, setHov] = useState(false)
-  const base = {
-    fontFamily: 'var(--font-sans)',
-    fontSize: small ? '12px' : '13px',
-    fontWeight: 500,
-    padding: small ? '6px 14px' : '9px 18px',
-    borderRadius: 'var(--r-sm)',
-    cursor: disabled ? 'not-allowed' : 'pointer',
-    opacity: disabled ? 0.5 : 1,
-    transition: 'all 0.15s',
-    border: 'none',
-    ...style,
+const SEV_MAP = {
+  major: {
+    color: 'var(--red-500)',
+    bg: 'var(--red-100)',
+    title: 'High Risk Interaction',
+    icon: ShieldAlert,
+    recommendation: 'Immediate consultation with a healthcare provider is required.'
+  },
+  moderate: {
+    color: 'var(--amber-500)',
+    bg: 'var(--amber-100)',
+    title: 'Moderate Risk Interaction',
+    icon: AlertTriangle,
+    recommendation: 'Requires monitoring. Discuss with your physician or pharmacist.'
+  },
+  minor: {
+    color: 'var(--blue-500)',
+    bg: 'var(--blue-100)',
+    title: 'Low Risk Interaction',
+    icon: Info,
+    recommendation: 'Generally safe, but monitor for mild side effects.'
   }
-  const theme = primary
-    ? { background: hov ? 'var(--navy-600)' : 'var(--navy-800)', color: '#fff' }
-    : { background: hov ? 'var(--surface-3)' : 'var(--surface-2)', color: 'var(--text-secondary)', border: '1px solid var(--border)' }
-  return (
-    <button
-      onClick={onClick}
-      disabled={disabled}
-      onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => setHov(false)}
-      style={{ ...base, ...theme }}
-    >
-      {children}
-    </button>
-  )
 }
 
 export default function MedSafe() {
@@ -55,7 +49,7 @@ export default function MedSafe() {
   const [result, setResult]     = useState(null)
   const [loading, setLoading]   = useState(false)
   const [error, setError]       = useState('')
-  const [focusedInput, setFocusedInput] = useState(false)
+  const [inputFocused, setInputFocused] = useState(false)
 
   useEffect(() => {
     getKnownDrugs().then(d => setKnownDrugs(d.drugs ?? [])).catch(() => {})
@@ -67,14 +61,14 @@ export default function MedSafe() {
 
   const handleAnalyze = async () => {
     setError('')
-    if (drugList.length < 2) { setError('Please enter at least 2 medications.'); return }
+    if (drugList.length < 2) { setError('Minimum 2 medications required for analysis.'); return }
     setLoading(true)
     setResult(null)
     try {
       const data = await postMedSafe(drugList)
       setResult(data)
     } catch (e) {
-      setError(e.response?.data?.detail ?? 'Analysis failed. Please try again.')
+      setError(e.response?.data?.detail ?? 'Analysis failed. Please check your network.')
     } finally {
       setLoading(false)
     }
@@ -82,146 +76,119 @@ export default function MedSafe() {
 
   const filteredDrugs = knownDrugs
     .filter(d => d.toLowerCase().includes(search.toLowerCase()) && !selected.includes(d))
-    .slice(0, 60)
-
-  const banner = result ? (BANNER[result.overall_risk] ?? { bg: 'var(--surface-3)', border: 'var(--border-2)', color: 'var(--text-secondary)', title: 'ANALYSIS COMPLETE' }) : null
+    .slice(0, 50)
 
   return (
-    <div style={{ flex: 1, overflowY: 'auto', padding: '24px 28px' }}>
-      {/* Page title */}
-      <div style={{ marginBottom: '24px' }}>
-        <div className="label" style={{ marginBottom: '6px' }}>Module 02</div>
-        <div style={{ fontFamily: 'var(--font-display)', fontSize: '24px', fontWeight: 700, color: 'var(--text-primary)' }}>
-          MedSafe
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      style={{ flex: 1, overflowY: 'auto', padding: 'var(--content-padding)' }}
+      className="custom-scrollbar"
+    >
+      {/* Header */}
+      <div style={{ marginBottom: '32px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+          <span style={{ background: 'var(--blue-50)', color: 'var(--blue-600)', fontSize: '10px', fontWeight: 800, padding: '2px 8px', borderRadius: '4px', letterSpacing: '0.05em' }}>MODULE 02</span>
         </div>
-        <div style={{ fontSize: '14px', color: 'var(--text-secondary)', marginTop: '4px' }}>
-          Clinical drug interaction analysis based on FDA-validated data
-        </div>
+        <h1 style={{ fontSize: '32px', letterSpacing: '-0.02em' }}>MedSafe</h1>
+        <p style={{ marginTop: '4px' }}>Clinical drug interaction analysis based on <Tooltip text="The Food and Drug Administration, a federal agency of the Department of Health and Human Services.">FDA-validated</Tooltip> data</p>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '420px 1fr', gap: '24px', alignItems: 'start' }}>
-        {/* Input column */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          {/* Input card */}
-          <div style={{
-            background: 'var(--surface)', borderRadius: 'var(--r-lg)',
-            border: '1px solid var(--border)', boxShadow: 'var(--shadow-md)',
-            padding: '24px',
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '20px' }}>
-              <div style={{
-                width: '32px', height: '32px', borderRadius: 'var(--r-sm)',
-                background: 'var(--surface-2)', border: '1px solid var(--border)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-              }}>
-                <Activity size={16} color="var(--navy-700)" />
+      <div className="grid-stack-tablet" style={{ display: 'grid', gridTemplateColumns: '480px 1fr', gap: '32px', alignItems: 'start' }}>
+
+        {/* Left Column: Input */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+          <div className="card-premium" style={{ padding: '32px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '24px' }}>
+              <div style={{ width: 40, height: 40, borderRadius: '12px', background: 'var(--navy-900)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Pill size={20} color="var(--blue-400)" />
               </div>
-              <div>
-                <div className="label">Medication Input</div>
-                <div style={{ fontSize: '12px', color: 'var(--text-tertiary)', marginTop: '2px' }}>Enter 2 or more medications to check</div>
-              </div>
+              <h3 style={{ fontSize: '18px' }}>Medication List</h3>
             </div>
 
-            {/* Mode toggle */}
-            <div style={{ display: 'flex', gap: '1px', marginBottom: '16px', background: 'var(--surface-3)', borderRadius: 'var(--r-sm)', padding: '2px' }}>
-              {[['text', 'Enter names'], ['select', 'Select from list']].map(([id, label]) => (
-                <button
-                  key={id}
-                  onClick={() => setMode(id)}
-                  style={{
-                    flex: 1, padding: '6px', fontSize: '12px', fontWeight: 500,
-                    fontFamily: 'var(--font-sans)',
-                    background: mode === id ? 'var(--surface)' : 'transparent',
-                    border: 'none',
-                    borderRadius: 'var(--r-xs)',
-                    color: mode === id ? 'var(--text-primary)' : 'var(--text-muted)',
-                    cursor: 'pointer',
-                    boxShadow: mode === id ? 'var(--shadow-xs)' : 'none',
-                    transition: 'all 0.15s',
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
+            {/* Selector Type */}
+            <div style={{ display: 'flex', background: 'var(--surface-2)', padding: '4px', borderRadius: '12px', marginBottom: '24px' }}>
+              <button
+                onClick={() => setMode('text')}
+                style={{ flex: 1, padding: '10px', border: 'none', borderRadius: '8px', background: mode === 'text' ? '#FFF' : 'transparent', color: mode === 'text' ? 'var(--navy-900)' : 'var(--text-muted)', fontSize: '13px', fontWeight: 600, cursor: 'pointer', boxShadow: mode === 'text' ? 'var(--shadow-sm)' : 'none', transition: 'all 0.2s' }}
+              >
+                Quick Entry
+              </button>
+              <button
+                onClick={() => setMode('select')}
+                style={{ flex: 1, padding: '10px', border: 'none', borderRadius: '8px', background: mode === 'select' ? '#FFF' : 'transparent', color: mode === 'select' ? 'var(--navy-900)' : 'var(--text-muted)', fontSize: '13px', fontWeight: 600, cursor: 'pointer', boxShadow: mode === 'select' ? 'var(--shadow-sm)' : 'none', transition: 'all 0.2s' }}
+              >
+                Database Search
+              </button>
             </div>
 
             {mode === 'text' ? (
-              <textarea
-                value={rawText}
-                onChange={e => setRawText(e.target.value)}
-                placeholder={'warfarin, aspirin, ibuprofen\n\nKorean names also accepted: 타이레놀, 이부프로펜'}
-                rows={4}
-                onFocus={() => setFocusedInput(true)}
-                onBlur={() => setFocusedInput(false)}
-                style={{
-                  width: '100%', padding: '12px 14px', resize: 'vertical',
-                  border: `1px solid ${focusedInput ? 'var(--blue-400)' : 'var(--border)'}`,
-                  borderRadius: 'var(--r-md)', background: 'var(--surface-2)',
-                  fontSize: '14px', fontFamily: 'var(--font-sans)',
-                  color: 'var(--text-primary)', outline: 'none',
-                  transition: 'border-color 0.15s',
-                  boxShadow: focusedInput ? '0 0 0 3px rgba(33,150,243,0.10)' : 'none',
-                  minHeight: '100px',
-                }}
-              />
-            ) : (
-              <div>
-                <input
-                  type="text"
-                  placeholder="Search medications..."
-                  value={search}
-                  onChange={e => setSearch(e.target.value)}
+              <div style={{ position: 'relative' }}>
+                <textarea
+                  value={rawText}
+                  onChange={e => setRawText(e.target.value)}
+                  onFocus={() => setInputFocused(true)}
+                  onBlur={() => setInputFocused(false)}
+                  placeholder="e.g., Warfarin, Aspirin, Metformin..."
                   style={{
-                    width: '100%', padding: '10px 14px', marginBottom: '8px',
-                    border: '1px solid var(--border)', borderRadius: 'var(--r-md)',
-                    background: 'var(--surface-2)', fontSize: '14px',
-                    fontFamily: 'var(--font-sans)', color: 'var(--text-primary)', outline: 'none',
+                    width: '100%', height: '140px', padding: '16px', borderRadius: '16px', border: `2px solid ${inputFocused ? 'var(--blue-500)' : 'var(--border)'}`, background: 'var(--surface-2)', fontSize: '15px', outline: 'none', transition: 'all 0.2s', resize: 'none', color: 'var(--navy-900)'
                   }}
                 />
-                <div style={{ maxHeight: '160px', overflowY: 'auto', border: '1px solid var(--border)', borderRadius: 'var(--r-md)', background: 'var(--surface)' }}>
-                  {filteredDrugs.length === 0 ? (
-                    <div style={{ padding: '12px', fontSize: '13px', color: 'var(--text-muted)', textAlign: 'center' }}>No matches</div>
-                  ) : filteredDrugs.map(d => (
-                    <DrugRow key={d} name={d} onClick={() => setSelected(s => [...s, d])} />
+                <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '8px' }}>Separate names with commas or line breaks.</div>
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div style={{ position: 'relative' }}>
+                  <Search size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }} color="var(--text-muted)" />
+                  <input
+                    type="text"
+                    value={search}
+                    onChange={e => setSearch(e.target.value)}
+                    placeholder="Search thousands of FDA drugs..."
+                    style={{ width: '100%', padding: '12px 12px 12px 38px', borderRadius: '12px', border: '1px solid var(--border)', background: 'var(--surface-2)', fontSize: '14px', outline: 'none' }}
+                  />
+                </div>
+                <div style={{ height: '200px', overflowY: 'auto', border: '1px solid var(--border)', borderRadius: '12px', background: '#FFF' }} className="custom-scrollbar">
+                  {filteredDrugs.map(d => (
+                    <button
+                      key={d}
+                      onClick={() => setSelected(s => [...s, d])}
+                      style={{ width: '100%', textAlign: 'left', padding: '10px 16px', border: 'none', background: 'none', borderBottom: '1px solid var(--surface-3)', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+                      className="drug-search-item"
+                    >
+                      <span style={{ fontSize: '13px', fontWeight: 500 }}>{d}</span>
+                      <Plus size={14} color="var(--blue-500)" />
+                    </button>
                   ))}
                 </div>
-                {selected.length > 0 && (
-                  <div style={{ marginTop: '8px', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                    {selected.map(d => (
-                      <span key={d} style={{
-                        display: 'inline-flex', alignItems: 'center', gap: '4px',
-                        padding: '3px 8px',
-                        background: 'var(--navy-800)', color: '#fff',
-                        borderRadius: 'var(--r-full)', fontSize: '11px',
-                        fontFamily: 'var(--font-mono)', fontWeight: 500,
-                      }}>
-                        {d}
-                        <button
-                          onClick={() => setSelected(s => s.filter(x => x !== d))}
-                          style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.6)', cursor: 'pointer', padding: '0 2px', lineHeight: 1, fontSize: '13px' }}
-                        >&times;</button>
-                      </span>
-                    ))}
-                  </div>
-                )}
               </div>
             )}
 
-            {/* Drug tag preview (text mode) */}
-            {mode === 'text' && drugList.length > 0 && (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '10px' }}>
-                {drugList.map(d => (
-                  <span key={d} style={{
-                    padding: '3px 10px', background: 'var(--navy-800)', color: '#fff',
-                    borderRadius: 'var(--r-full)', fontSize: '11px',
-                    fontFamily: 'var(--font-mono)', fontWeight: 500,
-                  }}>{d}</span>
-                ))}
-              </div>
-            )}
+            {/* Current Pills */}
+            <AnimatePresence>
+              {drugList.length > 0 && (
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ marginTop: '20px', display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                  {drugList.map(d => (
+                    <motion.span
+                      key={d}
+                      layout
+                      initial={{ scale: 0.8 }}
+                      animate={{ scale: 1 }}
+                      style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 12px', background: 'var(--navy-800)', color: '#FFF', borderRadius: '10px', fontSize: '12px', fontWeight: 600 }}
+                    >
+                      {d}
+                      {mode === 'select' && (
+                        <button onClick={() => setSelected(s => s.filter(x => x !== d))} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.5)', cursor: 'pointer', padding: 0 }}>&times;</button>
+                      )}
+                    </motion.span>
+                  ))}
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             {error && (
-              <div style={{ marginTop: '12px', padding: '10px 14px', background: 'var(--amber-100)', border: '1px solid #F59E0B', borderRadius: 'var(--r-sm)', fontSize: '13px', color: 'var(--amber-700)' }}>
+              <div style={{ marginTop: '20px', padding: '12px 16px', background: 'var(--red-100)', color: 'var(--red-700)', borderRadius: '10px', fontSize: '13px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <AlertTriangle size={16} />
                 {error}
               </div>
             )}
@@ -230,174 +197,122 @@ export default function MedSafe() {
               onClick={handleAnalyze}
               disabled={loading || drugList.length < 2}
               style={{
-                width: '100%', marginTop: '16px', padding: '11px',
-                background: loading || drugList.length < 2 ? 'var(--navy-400)' : 'var(--navy-800)',
-                color: '#fff', border: 'none', borderRadius: 'var(--r-md)',
-                fontSize: '14px', fontWeight: 500, fontFamily: 'var(--font-sans)',
-                cursor: loading || drugList.length < 2 ? 'not-allowed' : 'pointer',
-                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
-                transition: 'background 0.15s',
+                width: '100%', marginTop: '32px', padding: '16px', borderRadius: '16px', border: 'none', background: 'var(--navy-900)', color: '#FFF', fontWeight: 700, fontSize: '15px', cursor: (loading || drugList.length < 2) ? 'not-allowed' : 'pointer', opacity: (loading || drugList.length < 2) ? 0.6 : 1, transition: 'all 0.2s', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px'
               }}
             >
               {loading ? (
-                <>
-                  <div style={{ width: '14px', height: '14px', border: '2px solid rgba(255,255,255,0.3)', borderTopColor: '#fff', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
-                  Analyzing...
-                </>
+                <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1, ease: 'linear' }} style={{ width: 20, height: 20, border: '3px solid rgba(255,255,255,0.2)', borderTopColor: '#FFF', borderRadius: '50%' }} />
               ) : (
-                <>
-                  <Activity size={14} />
-                  Analyze Interactions
-                </>
+                <>Run Interaction Scan <Activity size={18} /></>
               )}
             </button>
           </div>
 
-          {/* Risk guide */}
-          <div style={{ background: 'var(--surface)', borderRadius: 'var(--r-lg)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-sm)', padding: '20px' }}>
-            <div className="label" style={{ marginBottom: '14px' }}>Risk Classification</div>
-            {[
-              { sev: 'Major',    border: '#C62828', bg: 'var(--red-100)',   color: 'var(--red-700)',   desc: 'Contraindicated — discontinue immediately' },
-              { sev: 'Moderate', border: '#E65100', bg: 'var(--amber-100)', color: 'var(--amber-700)', desc: 'Requires monitoring and dose adjustment' },
-              { sev: 'Minor',    border: '#2E7D32', bg: 'var(--green-100)', color: 'var(--green-700)', desc: 'Low risk — routine monitoring advised' },
-            ].map(r => (
-              <div key={r.sev} style={{
-                display: 'flex', alignItems: 'flex-start', gap: '12px',
-                padding: '10px 14px', background: r.bg,
-                borderRadius: 'var(--r-sm)', borderLeft: `3px solid ${r.border}`, marginBottom: '8px',
-              }}>
-                <span style={{ fontSize: '11px', fontWeight: 700, color: r.color, minWidth: '58px', letterSpacing: '0.04em' }}>{r.sev}</span>
-                <span style={{ fontSize: '12px', color: 'var(--text-secondary)', lineHeight: 1.5 }}>{r.desc}</span>
+          {/* Guide Card */}
+          <div className="card-premium" style={{ padding: '24px', background: 'var(--surface-2)' }}>
+            <h4 style={{ fontSize: '12px', fontWeight: 800, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '16px' }}>Safety Protocol</h4>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+                <div style={{ width: 24, height: 24, borderRadius: '6px', background: 'var(--red-500)', flexShrink: 0 }} />
+                <div>
+                  <div style={{ fontSize: '13px', fontWeight: 700 }}>Major Risk</div>
+                  <div style={{ fontSize: '12px', color: 'var(--text-tertiary)' }}>Significant clinical threat. Avoid combination.</div>
+                </div>
               </div>
-            ))}
+              <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+                <div style={{ width: 24, height: 24, borderRadius: '6px', background: 'var(--amber-500)', flexShrink: 0 }} />
+                <div>
+                  <div style={{ fontSize: '13px', fontWeight: 700 }}>Moderate Risk</div>
+                  <div><span style={{ fontSize: '12px', color: 'var(--text-tertiary)' }}>Monitor closely for side effects or diminished efficacy.</span></div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* Results column */}
-        <div>
-          {!result && !loading && (
-            <div style={{
-              background: 'var(--surface)', border: '1px dashed var(--border)',
-              borderRadius: 'var(--r-lg)', padding: '60px 40px', textAlign: 'center',
-            }}>
-              <div style={{ width: '44px', height: '44px', borderRadius: '50%', background: 'var(--surface-2)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 14px' }}>
-                <Activity size={20} color="var(--text-muted)" />
-              </div>
-              <div style={{ fontSize: '15px', fontWeight: 500, color: 'var(--text-secondary)', marginBottom: '6px' }}>
-                Enter medications and click Analyze
-              </div>
-              <div style={{ fontSize: '13px', color: 'var(--text-muted)' }}>Results will appear here</div>
-            </div>
-          )}
-
-          {loading && (
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '60px', gap: '12px', color: 'var(--text-muted)', fontSize: '14px' }}>
-              <div style={{ width: '18px', height: '18px', border: '2px solid var(--border)', borderTopColor: 'var(--blue-500)', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
-              Analyzing drug interactions...
-            </div>
-          )}
-
-          {result && banner && (
-            <div className="animate-fade-up">
-              {/* Overall banner */}
-              <div style={{
-                background: banner.bg,
-                borderLeft: `4px solid ${banner.border}`,
-                borderRadius: 'var(--r-md)',
-                padding: '14px 20px',
-                marginBottom: '16px',
-                border: `1px solid ${banner.border}30`,
-              }}>
-                <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.08em', color: banner.color }}>
-                  {banner.title}
+        {/* Right Column: Results */}
+        <div style={{ minHeight: '400px' }}>
+          <AnimatePresence mode="wait">
+            {loading ? (
+              <motion.div key="loading" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                <CardSkeleton />
+                <div style={{ marginTop: '24px' }}>
+                  <CardSkeleton />
                 </div>
-                <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '4px' }}>
-                  Analyzed {result.known_drugs?.length ?? 0} recognized medications
-                  &nbsp;&middot;&nbsp;
-                  {result.interactions?.length ?? 0} interaction pair(s) found
-                </div>
-              </div>
-
-              {/* Interaction cards */}
-              {result.interactions?.length > 0 ? result.interactions.map((ix, i) => {
-                const sev  = ix.severity?.toLowerCase()
-                const s    = SEV[sev] ?? { color: 'var(--text-secondary)', bg: 'var(--surface-2)', border: 'var(--border-2)', action: 'Review with your pharmacist', Icon: AlertTriangle }
-                const d1   = ix.drug1?.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
-                const d2   = ix.drug2?.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
-                return (
-                  <div key={i} style={{
-                    background: s.bg, borderRadius: 'var(--r-md)',
-                    border: `1px solid ${s.border}22`,
-                    borderLeft: `4px solid ${s.border}`,
-                    padding: '16px 20px', marginBottom: '10px',
-                  }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-                      <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)' }}>{d1} + {d2}</span>
-                      <span style={{
-                        fontSize: '10px', fontWeight: 700, letterSpacing: '0.06em',
-                        padding: '3px 10px', borderRadius: 'var(--r-full)',
-                        color: s.color, background: `${s.border}18`, border: `1px solid ${s.border}33`,
-                      }}>
-                        {sev?.toUpperCase()}
-                      </span>
-                    </div>
-                    <div style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.65, marginBottom: '10px' }}>
-                      {ix.description}
-                    </div>
-                    <div style={{ fontSize: '11px', fontWeight: 600, color: s.color, paddingTop: '8px', borderTop: `1px solid ${s.border}20` }}>
-                      Recommendation: {s.action}
-                    </div>
-                  </div>
-                )
-              }) : (
-                <div style={{ background: 'var(--green-100)', borderLeft: '4px solid var(--green-500)', borderRadius: 'var(--r-md)', padding: '16px 20px', marginBottom: '10px' }}>
-                  <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--green-700)' }}>No known interactions found</div>
-                  <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '4px' }}>
-                    This database may not cover all combinations. Always confirm with your pharmacist.
-                  </div>
-                </div>
-              )}
-
-              {/* AI commentary */}
-              {result.llm_summary && (
+              </motion.div>
+            ) : result ? (
+              <motion.div key="results" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+                {/* Summary Banner */}
                 <div style={{
-                  background: 'var(--surface-2)', border: '1px solid var(--border)',
-                  borderRadius: 'var(--r-md)', padding: '16px 20px', marginTop: '8px',
+                  padding: '24px', borderRadius: '24px',
+                  background: result.overall_risk === 'MAJOR' ? 'var(--red-500)' : result.overall_risk === 'MODERATE' ? 'var(--amber-500)' : 'var(--green-500)',
+                  color: '#FFF', boxShadow: '0 12px 30px rgba(0,0,0,0.1)'
                 }}>
-                  <div className="label" style={{ marginBottom: '8px' }}>AI Clinical Commentary</div>
-                  <div style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.7 }}>
-                    {result.llm_summary}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '8px' }}>
+                    <ShieldAlert size={28} />
+                    <h2 style={{ color: '#FFF', fontSize: '20px' }}>{result.overall_risk} Risk Level Detected</h2>
                   </div>
+                  <p style={{ fontSize: '14px', opacity: 0.9 }}>
+                    System found {result.interactions?.length || 0} potential interaction(s) across {result.known_drugs?.length || 0} verified drugs.
+                  </p>
                 </div>
-              )}
 
-              <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '14px', paddingTop: '12px', borderTop: '1px solid var(--border)', lineHeight: 1.6 }}>
-                This analysis is for informational purposes only. Always consult your pharmacist or physician before making any medication changes.
-              </div>
-            </div>
-          )}
+                {/* Interaction Cards */}
+                {result.interactions?.length > 0 ? result.interactions.map((ix, i) => {
+                  const s = SEV_MAP[ix.severity?.toLowerCase()] || SEV_MAP.moderate
+                  const Icon = s.icon
+                  return (
+                    <motion.div key={i} className="card-premium" style={{ padding: '24px', borderLeft: `6px solid ${s.color}` }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                          <div style={{ padding: '8px', background: s.bg, borderRadius: '10px' }}>
+                            <Icon size={20} color={s.color} />
+                          </div>
+                          <span style={{ fontSize: '16px', fontWeight: 700, color: 'var(--navy-900)' }}>
+                            {ix.drug1} + {ix.drug2}
+                          </span>
+                        </div>
+                        <span style={{ fontSize: '10px', fontWeight: 800, padding: '4px 10px', background: s.bg, color: s.color, borderRadius: '6px', textTransform: 'uppercase' }}>{ix.severity}</span>
+                      </div>
+
+                      <p style={{ fontSize: '14px', color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: '20px' }}>{ix.description}</p>
+
+                      <div style={{ padding: '16px', background: 'var(--surface-2)', borderRadius: '12px', display: 'flex', gap: '12px', alignItems: 'center' }}>
+                        <CheckCircle2 size={16} color="var(--blue-600)" />
+                        <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--navy-800)' }}>Protocol: {s.recommendation}</span>
+                      </div>
+                    </motion.div>
+                  )
+                }) : (
+                  <div className="card-premium" style={{ padding: '48px', textAlign: 'center', background: 'var(--green-50)', border: '2px dashed var(--green-200)' }}>
+                    <div style={{ width: 64, height: 64, background: '#FFF', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px', boxShadow: '0 4px 12px rgba(0,0,0,0.05)' }}>
+                      <CheckCircle2 size={32} color="var(--green-500)" />
+                    </div>
+                    <h3 style={{ fontSize: '18px', color: 'var(--green-700)' }}>No Interactions Detected</h3>
+                    <p style={{ fontSize: '14px', color: 'var(--green-600)', marginTop: '8px' }}>Based on the FDA-validated database, no known risks were found for this combination.</p>
+                  </div>
+                )}
+
+                {/* AI Commentary */}
+                {result.llm_summary && (
+                  <div className="card-premium" style={{ padding: '32px', background: 'var(--navy-900)', color: '#FFF' }}>
+                    <h4 style={{ fontSize: '12px', fontWeight: 800, color: 'var(--blue-400)', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <FileText size={14} /> AI Clinical Summary
+                    </h4>
+                    <p style={{ fontSize: '15px', lineHeight: 1.7, color: 'rgba(255,255,255,0.85)' }}>{result.llm_summary}</p>
+                  </div>
+                )}
+              </motion.div>
+            ) : (
+              <motion.div key="empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ padding: '80px 40px', textAlign: 'center', color: 'var(--text-muted)' }}>
+                <Activity size={48} style={{ margin: '0 auto 24px', opacity: 0.2 }} />
+                <h3 style={{ fontSize: '18px', color: 'var(--text-secondary)' }}>Ready for Scanning</h3>
+                <p style={{ fontSize: '14px', marginTop: '8px' }}>Add medications in the left panel to begin interaction analysis.</p>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </div>
-    </div>
-  )
-}
-
-function DrugRow({ name, onClick }) {
-  const [hov, setHov] = useState(false)
-  return (
-    <div
-      onClick={onClick}
-      onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => setHov(false)}
-      style={{
-        padding: '8px 12px', fontSize: '13px',
-        color: hov ? 'var(--blue-600)' : 'var(--text-primary)',
-        background: hov ? 'var(--blue-50)' : 'transparent',
-        cursor: 'pointer', borderBottom: '1px solid var(--border)',
-        transition: 'all 0.1s',
-      }}
-    >
-      {name}
-    </div>
+    </motion.div>
   )
 }

@@ -1,10 +1,27 @@
 import { useState, useEffect } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
+import {
+  RefreshCw,
+  Download,
+  FileJson,
+  Activity,
+  TrendingUp,
+  TrendingDown,
+  Minus,
+  AlertTriangle,
+  Zap,
+  CheckCircle2,
+  Calendar,
+  ChevronRight,
+  Info
+} from 'lucide-react'
 import useDigitalTwin from '../../hooks/useDigitalTwin'
+import Tooltip from '../Tooltip'
 
 const getScoreColor = (score) =>
-  score >= 80 ? '#22C55E' :
-  score >= 60 ? '#3B82F6' :
-  score >= 40 ? '#F59E0B' : '#EF4444'
+  score >= 80 ? 'var(--green-500)' :
+  score >= 60 ? 'var(--blue-400)' :
+  score >= 40 ? 'var(--amber-500)' : 'var(--red-500)'
 
 const getInterpretation = (score) =>
   score >= 80 ? 'Excellent' :
@@ -14,32 +31,45 @@ const getInterpretation = (score) =>
 const PRIORITY_COLOR = {
   critical: '#EF4444',
   high:     '#F97316',
-  low:      '#22C55E',
+  low:      '#10B981',
   info:     '#3B82F6',
 }
-const getPriorityColor = (p) => PRIORITY_COLOR[p] ?? '#9AA5B4'
+const getPriorityColor = (p) => PRIORITY_COLOR[p] ?? '#94A3B8'
 
-const TREND_COLOR = {
-  improving:         '#22C55E',
-  declining:         '#EF4444',
-  stable:            '#F59E0B',
-  insufficient_data: '#9AA5B4',
+const TREND_ICON = {
+  improving:         TrendingUp,
+  declining:         TrendingDown,
+  stable:            Minus,
+  insufficient_data: Info,
 }
-const getTrendColor = (t) => TREND_COLOR[t] ?? '#9AA5B4'
 
-const RISK_COLOR = { LOW: '#22C55E', MODERATE: '#F59E0B', HIGH: '#EF4444' }
-const getRiskColor = (r) => RISK_COLOR[r] ?? '#9AA5B4'
+const RISK_COLOR = { LOW: '#10B981', MODERATE: '#F59E0B', HIGH: '#EF4444' }
+const getRiskColor = (r) => RISK_COLOR[r] ?? '#94A3B8'
+
+const containerVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.1
+    }
+  }
+}
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 20 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.16, 1, 0.3, 1] } }
+}
 
 export default function DigitalTwin() {
   const { snapshot, insights, carePlan, loading, refresh, downloadHealthReport, downloadFhir } = useDigitalTwin()
   const [displayScore, setDisplayScore] = useState(0)
 
-  // Animate health score counter on load
   useEffect(() => {
     const target = snapshot?.overall_health_score ?? 0
     if (!target) return
     let current = 0
-    const step  = target / 40
+    const step  = target / 60
     const timer = setInterval(() => {
       current = Math.min(current + step, target)
       setDisplayScore(Math.round(current))
@@ -52,272 +82,382 @@ export default function DigitalTwin() {
   const avgMood  = snapshot?.mood?.average_7d ?? '—'
   const trend    = snapshot?.mood?.trend ?? '—'
   const risk     = snapshot?.safety?.risk_level ?? '—'
+  const TrendIcon = TREND_ICON[trend] || Info
 
   if (loading) {
     return (
       <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <div style={{ textAlign: 'center' }}>
-          <div style={{ width: 32, height: 32, border: '3px solid var(--border)', borderTopColor: 'var(--blue-500)', borderRadius: '50%', animation: 'spin 0.7s linear infinite', margin: '0 auto 12px' }} />
-          <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>Building your Digital Twin...</div>
+          <motion.div
+            animate={{ rotate: 360 }}
+            transition={{ repeat: Infinity, duration: 1, ease: "linear" }}
+            style={{ width: 40, height: 40, border: '3px solid var(--border)', borderTopColor: 'var(--blue-500)', borderRadius: '50%', margin: '0 auto 16px' }}
+          />
+          <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--text-secondary)' }}>Analyzing Bio-data...</div>
+          <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: '4px' }}>Building your Digital Twin</div>
         </div>
       </div>
     )
   }
 
   return (
-    <div style={{ flex: 1, overflowY: 'auto', padding: '24px 28px' }}>
-
-      {/* Page header */}
-      <div style={{ marginBottom: '20px', display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+    <motion.div
+      variants={containerVariants}
+      initial="hidden"
+      animate="visible"
+      style={{ flex: 1, overflowY: 'auto', padding: 'var(--content-padding)' }}
+      className="custom-scrollbar"
+    >
+      {/* Header */}
+      <motion.div variants={itemVariants} style={{ marginBottom: '32px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <div className="label" style={{ marginBottom: '6px' }}>Module 00</div>
-          <div style={{ fontFamily: 'var(--font-display)', fontSize: '24px', fontWeight: 700, color: 'var(--text-primary)' }}>
-            Digital Twin
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+            <span style={{
+              background: 'var(--blue-50)',
+              color: 'var(--blue-600)',
+              fontSize: '10px',
+              fontWeight: 800,
+              padding: '2px 8px',
+              borderRadius: '4px',
+              letterSpacing: '0.05em'
+            }}>MODULE 00</span>
+            <div style={{ width: 4, height: 4, borderRadius: '50%', background: 'var(--border-2)' }} />
+            <span style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 500 }}>Last sync: {new Date().toLocaleTimeString()}</span>
           </div>
-          <div style={{ fontSize: '14px', color: 'var(--text-secondary)', marginTop: '4px' }}>
-            Unified health intelligence — predictive insights across all modules
-          </div>
+          <h1 style={{ fontSize: '32px', letterSpacing: '-0.02em' }}>Digital Twin</h1>
+          <p style={{ marginTop: '4px' }}>Unified health intelligence — <Tooltip text="The use of historical data and AI to identify potential future health events.">predictive insights</Tooltip> across all modules</p>
         </div>
         <button
           onClick={refresh}
+          className="glass"
           style={{
-            padding: '7px 14px', background: 'var(--surface-2)',
-            border: '1px solid var(--border)', borderRadius: 'var(--r-sm)',
-            fontSize: 12, color: 'var(--text-secondary)',
-            cursor: 'pointer', fontFamily: 'var(--font-sans)',
+            display: 'flex', alignItems: 'center', gap: '8px',
+            padding: '10px 18px', borderRadius: '12px',
+            fontSize: '13px', fontWeight: 600, color: 'var(--navy-900)',
+            cursor: 'pointer', transition: 'all 0.2s',
+            border: '1px solid var(--border)'
           }}
+          onMouseEnter={(e) => e.currentTarget.style.background = '#FFF'}
+          onMouseLeave={(e) => e.currentTarget.style.background = 'var(--glass-bg)'}
         >
-          Refresh
+          <RefreshCw size={16} />
+          Refresh Analysis
         </button>
-      </div>
+      </motion.div>
 
-      {/* ZONE 1 — Health Score bar */}
-      <div style={{
-        background: 'var(--navy-800)',
-        borderRadius: 'var(--r-lg)',
-        padding: '28px 32px',
-        display: 'grid',
-        gridTemplateColumns: '200px 1fr 1fr 1fr',
-        gap: '32px',
-        alignItems: 'center',
-        marginBottom: '24px',
-      }}>
-        {/* Conic-gradient score circle */}
-        <div style={{ textAlign: 'center' }}>
+      {/* Hero Section: Score & Key Stats */}
+      <motion.div variants={itemVariants}
+        className="grid-stack-tablet"
+        style={{
+          background: 'var(--navy-900)',
+          borderRadius: '24px',
+          padding: '40px',
+          display: 'grid',
+          gridTemplateColumns: '240px 1fr 1fr 1fr',
+          gap: '40px',
+          alignItems: 'center',
+          marginBottom: '32px',
+          position: 'relative',
+          overflow: 'hidden',
+          boxShadow: '0 20px 50px rgba(4, 9, 17, 0.2)'
+        }}
+      >
+        {/* Background Flourish */}
+        <div style={{ position: 'absolute', top: '-100px', right: '-100px', width: '300px', height: '300px', background: 'radial-gradient(circle, rgba(59, 130, 246, 0.1) 0%, transparent 70%)', pointerEvents: 'none' }} />
+
+        {/* Health Score Circle */}
+        <div style={{ textAlign: 'center', position: 'relative' }}>
           <div style={{
-            width: '120px', height: '120px',
+            width: '160px', height: '160px',
             borderRadius: '50%',
-            background: `conic-gradient(${getScoreColor(score)} ${displayScore * 3.6}deg, rgba(255,255,255,0.08) 0deg)`,
+            background: `conic-gradient(${getScoreColor(score)} ${displayScore * 3.6}deg, rgba(255,255,255,0.05) 0deg)`,
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            margin: '0 auto', position: 'relative',
+            margin: '0 auto',
           }}>
             <div style={{
-              position: 'absolute', inset: '8px',
+              width: '144px', height: '144px',
               borderRadius: '50%',
-              background: 'var(--navy-800)',
+              background: 'var(--navy-900)',
               display: 'flex', flexDirection: 'column',
               alignItems: 'center', justifyContent: 'center',
+              boxShadow: 'inset 0 0 20px rgba(0,0,0,0.5)'
             }}>
-              <span style={{ fontFamily: 'var(--font-display)', fontSize: '28px', fontWeight: 700, color: getScoreColor(score) }}>
+              <span style={{ fontFamily: 'var(--font-display)', fontSize: '48px', fontWeight: 700, color: getScoreColor(score), lineHeight: 1 }}>
                 {displayScore}
               </span>
-              <span style={{ fontSize: '10px', color: 'rgba(255,255,255,0.4)', fontWeight: 500 }}>/ 100</span>
+              <span style={{ fontSize: '12px', color: 'rgba(255,255,255,0.3)', fontWeight: 600, marginTop: '4px' }}>OVERALL</span>
             </div>
           </div>
-          <div style={{ marginTop: '10px', fontSize: '12px', fontWeight: 600, color: getScoreColor(score), letterSpacing: '0.06em' }}>
-            {getInterpretation(score)}
+          <div style={{ marginTop: '16px' }}>
+            <div style={{ fontSize: '16px', fontWeight: 700, color: '#FFF' }}>{getInterpretation(score)}</div>
+            <div style={{ fontSize: '10px', color: 'rgba(255,255,255,0.4)', fontWeight: 700, letterSpacing: '0.1em', marginTop: '4px', textTransform: 'uppercase' }}>Health Index</div>
           </div>
-          <div className="label" style={{ color: 'rgba(255,255,255,0.3)', marginTop: '2px' }}>HEALTH SCORE</div>
         </div>
 
-        {/* Stat tiles */}
+        {/* Stat Tiles */}
         {[
-          { label: 'Mood Trend',    value: trend,          color: getTrendColor(trend), capitalize: true  },
-          { label: '7-Day Average', value: `${avgMood}/10`, color: '#FFFFFF',            capitalize: false },
-          { label: 'Risk Level',    value: risk,           color: getRiskColor(risk),   capitalize: false },
-        ].map(stat => (
-          <div key={stat.label} style={{
-            background: 'rgba(255,255,255,0.05)',
-            borderRadius: 'var(--r-md)',
-            padding: '20px 24px',
-            border: '1px solid rgba(255,255,255,0.08)',
+          { label: 'Mood Trend', value: trend, color: '#FFF', icon: TrendIcon, sub: 'Mental Wellness', capitalize: true },
+          { label: '7D Average', value: `${avgMood}/10`, color: '#FFF', icon: Activity, sub: 'Mood stability', capitalize: false },
+          { label: 'Risk Level', value: risk, color: getRiskColor(risk), icon: Zap, sub: 'Systemic safety', capitalize: false },
+        ].map((stat, idx) => (
+          <div key={idx} style={{
+            background: 'rgba(255,255,255,0.03)',
+            borderRadius: '20px',
+            padding: '24px',
+            border: '1px solid rgba(255,255,255,0.06)',
+            height: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between'
           }}>
-            <div className="label" style={{ color: 'rgba(255,255,255,0.3)', marginBottom: '8px' }}>{stat.label}</div>
-            <div style={{
-              fontFamily: 'var(--font-display)', fontSize: '24px', fontWeight: 700,
-              color: stat.color,
-              textTransform: stat.capitalize ? 'capitalize' : 'none',
-            }}>
-              {stat.value}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+              <div className="label" style={{ color: 'rgba(255,255,255,0.3)' }}>{stat.label}</div>
+              <stat.icon size={18} color={stat.color === '#FFF' ? 'rgba(255,255,255,0.4)' : stat.color} />
+            </div>
+            <div style={{ marginTop: '12px' }}>
+              <div style={{
+                fontFamily: 'var(--font-display)', fontSize: '28px', fontWeight: 700,
+                color: stat.color,
+                textTransform: stat.capitalize ? 'capitalize' : 'none',
+              }}>
+                {stat.value}
+              </div>
+              <div style={{ fontSize: '12px', color: 'rgba(255,255,255,0.25)', marginTop: '4px' }}>{stat.sub}</div>
             </div>
           </div>
         ))}
-      </div>
+      </motion.div>
 
-      {/* ZONE 2 + 3 — Insights (60%) + Care Plan (40%) */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 340px', gap: '20px', marginBottom: '16px' }}>
+      {/* Main Content Grid */}
+      <div className="grid-stack-tablet" style={{ display: 'grid', gridTemplateColumns: '1fr 380px', gap: '32px', marginBottom: '32px' }}>
 
-        {/* ZONE 2 — Predictive Insights */}
-        <div style={{ background: 'var(--surface)', borderRadius: 'var(--r-lg)', border: '1px solid var(--border)', overflow: 'hidden' }}>
-          <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        {/* Insights Column */}
+        <motion.div variants={itemVariants} className="card-premium" style={{ overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+          <div style={{ padding: '24px', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div>
-              <div className="label" style={{ marginBottom: '4px' }}>AI Predictions</div>
-              <div style={{ fontFamily: 'var(--font-display)', fontSize: '17px', fontWeight: 700, color: 'var(--text-primary)' }}>Health Insights</div>
+              <h3 style={{ fontSize: '18px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Zap size={20} color="var(--amber-500)" fill="var(--amber-500)" />
+                Health Insights
+              </h3>
+              <p style={{ fontSize: '13px', color: 'var(--text-tertiary)', marginTop: '2px' }}>AI-driven predictive analysis</p>
             </div>
-            <div style={{ fontSize: '11px', color: 'var(--text-muted)', background: 'var(--surface-2)', padding: '4px 10px', borderRadius: 'var(--r-full)', border: '1px solid var(--border)' }}>
-              Updated just now
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: 'var(--green-700)', background: 'var(--green-100)', padding: '4px 10px', borderRadius: '20px', fontWeight: 600 }}>
+              <div style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--green-500)' }} />
+              Live Monitoring
             </div>
           </div>
 
-          {insights.length === 0 ? (
-            <div style={{ padding: '48px 20px', textAlign: 'center' }}>
-              <div style={{ fontSize: '28px', color: 'var(--border-2)', marginBottom: '10px' }}>◌</div>
-              <div style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '4px' }}>No predictions yet</div>
-              <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Check in with Dr. Maya to generate health insights</div>
-            </div>
-          ) : (
-            insights.map((insight, i) => (
-              <div key={i} className="animate-fade-up" style={{
-                padding: '16px 20px',
-                borderBottom: '1px solid var(--surface-3)',
-                borderLeft: `4px solid ${getPriorityColor(insight.priority)}`,
-              }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '6px' }}>
-                  <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)' }}>{insight.title}</div>
-                  <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexShrink: 0, marginLeft: '12px' }}>
-                    <span style={{
-                      fontSize: '10px', fontWeight: 700,
-                      color: getPriorityColor(insight.priority),
-                      background: `${getPriorityColor(insight.priority)}18`,
-                      padding: '2px 8px', borderRadius: 'var(--r-full)',
-                      letterSpacing: '0.06em',
-                    }}>
-                      {insight.priority?.toUpperCase()}
-                    </span>
-                    <span style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', color: 'var(--text-muted)' }}>
-                      {Math.round((insight.confidence ?? 0) * 100)}% confidence
-                    </span>
-                  </div>
-                </div>
-
-                <div style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: '10px' }}>
-                  {insight.message}
-                </div>
-
-                {/* Explainability — Contributing Factors */}
-                {insight.factors?.length > 0 && (
-                  <div style={{ background: 'var(--surface-2)', borderRadius: 'var(--r-sm)', padding: '8px 12px', marginBottom: '8px' }}>
-                    <div className="label" style={{ marginBottom: '4px' }}>Contributing Factors</div>
-                    {insight.factors.map((f, j) => (
-                      <div key={j} style={{ fontSize: '12px', color: 'var(--text-tertiary)', padding: '2px 0' }}>• {f}</div>
-                    ))}
-                  </div>
-                )}
-
-                <div style={{ fontSize: '12px', fontWeight: 500, color: getPriorityColor(insight.priority), paddingTop: '6px', borderTop: '1px solid var(--surface-3)' }}>
-                  Recommended: {insight.action}
-                </div>
+          <div style={{ flex: 1 }}>
+            {insights.length === 0 ? (
+              <div style={{ padding: '64px', textAlign: 'center' }}>
+                <Activity size={48} color="var(--border)" style={{ margin: '0 auto 16px' }} />
+                <div style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text-secondary)' }}>Initializing Analytics</div>
+                <div style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '4px' }}>Check in with Dr. Maya to generate health insights</div>
               </div>
-            ))
-          )}
-        </div>
+            ) : (
+              insights.map((insight, i) => (
+                <div key={i} style={{
+                  padding: '24px',
+                  borderBottom: i === insights.length - 1 ? 'none' : '1px solid var(--surface-3)',
+                  borderLeft: `4px solid ${getPriorityColor(insight.priority)}`,
+                  transition: 'background 0.2s',
+                  cursor: 'pointer'
+                }}
+                onMouseEnter={(e) => e.currentTarget.style.background = 'var(--surface-2)'}
+                onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
+                    <div style={{ flex: 1 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
+                        <span style={{ fontSize: '15px', fontWeight: 700, color: 'var(--navy-900)' }}>{insight.title}</span>
+                        {insight.priority === 'critical' && <AlertTriangle size={14} color="var(--red-500)" />}
+                      </div>
+                      <div style={{ display: 'flex', gap: '12px' }}>
+                        <span style={{ fontSize: '10px', fontWeight: 700, color: getPriorityColor(insight.priority), textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                          {insight.priority} Priority
+                        </span>
+                        <span style={{ fontSize: '10px', fontWeight: 600, color: 'var(--text-muted)' }}>
+                          Confidence: {Math.round((insight.confidence ?? 0) * 100)}%
+                        </span>
+                      </div>
+                    </div>
+                  </div>
 
-        {/* ZONE 3 — Adaptive Care Plan */}
-        <div style={{ background: 'var(--surface)', borderRadius: 'var(--r-lg)', border: '1px solid var(--border)', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-          <div style={{ background: 'var(--navy-700)', padding: '16px 20px', flexShrink: 0 }}>
-            <div className="label" style={{ color: 'rgba(255,255,255,0.4)', marginBottom: '4px' }}>This Week</div>
-            <div style={{ fontFamily: 'var(--font-display)', fontSize: '17px', fontWeight: 700, color: '#FFFFFF' }}>
-              Adaptive Care Plan
+                  <p style={{ fontSize: '14px', color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: '16px' }}>
+                    {insight.message}
+                  </p>
+
+                  {insight.factors?.length > 0 && (
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '16px' }}>
+                      {insight.factors.map((f, j) => (
+                        <span key={j} style={{ fontSize: '11px', background: 'var(--surface-3)', color: 'var(--text-secondary)', padding: '2px 8px', borderRadius: '4px', fontWeight: 500 }}>
+                          {f}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  <div style={{
+                    background: 'var(--blue-50)',
+                    padding: '12px 16px',
+                    borderRadius: '12px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                    border: '1px solid var(--blue-100)'
+                  }}>
+                    <CheckCircle2 size={16} color="var(--blue-600)" />
+                    <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--blue-600)' }}>
+                      Action: {insight.action}
+                    </span>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </motion.div>
+
+        {/* Care Plan Column */}
+        <motion.div variants={itemVariants} className="card-premium" style={{ display: 'flex', flexDirection: 'column', border: 'none', background: 'var(--surface-2)' }}>
+          <div style={{ background: 'var(--navy-800)', padding: '24px', borderRadius: '24px 24px 0 0' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
+              <Calendar size={20} color="var(--blue-300)" />
+              <h3 style={{ fontSize: '18px', color: '#FFF' }}>Adaptive Care Plan</h3>
             </div>
-            <div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.4)', marginTop: '4px' }}>
-              Updated based on your Digital Twin
-            </div>
+            <p style={{ fontSize: '13px', color: 'rgba(255,255,255,0.4)' }}>Personalized protocol based on digital twin analysis for this week.</p>
           </div>
 
-          <div style={{ padding: '16px 20px', overflowY: 'auto', flex: 1 }}>
+          <div style={{ padding: '24px', flex: 1, overflowY: 'auto' }}>
+            <div className="label" style={{ marginBottom: '16px' }}>Priority Focus Areas</div>
+
             {carePlan?.focus_areas?.map((area, i) => (
-              <div key={i} style={{ marginBottom: '16px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                  <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>{area.area}</div>
+              <div key={i} style={{
+                background: '#FFF',
+                borderRadius: '16px',
+                padding: '20px',
+                marginBottom: '20px',
+                boxShadow: '0 4px 12px rgba(0,0,0,0.03)',
+                border: '1px solid var(--border)'
+              }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                  <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--navy-900)' }}>{area.area}</div>
                   <span style={{
-                    fontSize: '9px', fontWeight: 700, letterSpacing: '0.06em',
-                    color: area.priority === 'Urgent' ? '#B91C1C' : 'var(--blue-600)',
-                    background: area.priority === 'Urgent' ? '#FEF2F2' : '#EFF6FF',
-                    padding: '2px 8px', borderRadius: 'var(--r-full)',
+                    fontSize: '9px', fontWeight: 800,
+                    color: area.priority === 'Urgent' ? 'var(--red-500)' : 'var(--blue-600)',
+                    background: area.priority === 'Urgent' ? 'var(--red-100)' : 'var(--blue-100)',
+                    padding: '3px 8px', borderRadius: '6px', textTransform: 'uppercase'
                   }}>
-                    {area.priority?.toUpperCase()}
+                    {area.priority}
                   </span>
                 </div>
-                <div style={{ fontSize: '12px', color: 'var(--text-muted)', fontStyle: 'italic', marginBottom: '8px' }}>
-                  {area.rationale}
+
+                <div style={{ fontSize: '12px', color: 'var(--text-tertiary)', fontStyle: 'italic', marginBottom: '16px', lineHeight: 1.5 }}>
+                  "{area.rationale}"
                 </div>
-                {area.actions?.map((action, j) => (
-                  <div key={j} style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '5px 0', borderBottom: '1px solid var(--surface-3)', fontSize: '12px', color: 'var(--text-secondary)' }}>
-                    <div style={{ width: '5px', height: '5px', borderRadius: '50%', background: 'var(--blue-400)', flexShrink: 0 }} />
-                    {action}
-                  </div>
-                ))}
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {area.actions?.map((action, j) => (
+                    <div key={j} style={{ display: 'flex', gap: '10px', fontSize: '12px', color: 'var(--text-secondary)' }}>
+                      <ChevronRight size={14} color="var(--blue-400)" style={{ flexShrink: 0, marginTop: '2px' }} />
+                      <span>{action}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
             ))}
 
-            {/* Daily actions with checkboxes */}
             {carePlan?.daily_actions?.length > 0 && (
-              <div style={{ marginTop: '16px' }}>
-                <div className="label" style={{ marginBottom: '10px' }}>Daily Actions</div>
-                {carePlan.daily_actions.map((action, i) => (
-                  <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '7px 0', borderBottom: '1px solid var(--surface-3)' }}>
-                    <input type="checkbox" style={{ accentColor: 'var(--blue-500)', flexShrink: 0 }} />
-                    <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>{action}</span>
-                  </div>
-                ))}
+              <div style={{ marginTop: '8px' }}>
+                <div className="label" style={{ marginBottom: '16px' }}>Daily Check-list</div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  {carePlan.daily_actions.map((action, i) => (
+                    <label key={i} style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '12px',
+                      padding: '12px 16px',
+                      background: '#FFF',
+                      borderRadius: '12px',
+                      cursor: 'pointer',
+                      border: '1px solid transparent',
+                      transition: 'all 0.2s'
+                    }}
+                    onMouseEnter={(e) => e.currentTarget.style.borderColor = 'var(--blue-200)'}
+                    onMouseLeave={(e) => e.currentTarget.style.borderColor = 'transparent'}
+                    >
+                      <input type="checkbox" style={{ accentColor: 'var(--blue-500)', width: '16px', height: '16px' }} />
+                      <span style={{ fontSize: '13px', color: 'var(--text-secondary)', fontWeight: 500 }}>{action}</span>
+                    </label>
+                  ))}
+                </div>
               </div>
             )}
           </div>
-        </div>
+        </motion.div>
       </div>
 
-      {/* ZONE 4 — Report download bar */}
-      <div style={{
-        background: 'var(--surface)',
-        border: '1px solid var(--border)',
-        borderRadius: 'var(--r-md)',
-        padding: '16px 24px',
-        display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-      }}>
-        <div>
-          <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)' }}>
-            Weekly Health Report Ready
+      {/* Export Section */}
+      <motion.div variants={itemVariants}
+        className="grid-stack-mobile"
+        style={{
+          background: 'linear-gradient(to right, var(--navy-800), var(--navy-700))',
+          borderRadius: '20px',
+          padding: '32px',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: '24px',
+          boxShadow: '0 12px 30px rgba(4, 9, 17, 0.15)'
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
+          <div style={{ width: 48, height: 48, borderRadius: '12px', background: 'rgba(255,255,255,0.05)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <FileJson size={24} color="var(--blue-300)" />
           </div>
-          <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
-            Includes mood analysis, AI predictions, care plan, and FHIR-compatible data
+          <div>
+            <div style={{ fontSize: '18px', fontWeight: 700, color: '#FFF' }}>Health Portability</div>
+            <div style={{ fontSize: '13px', color: 'rgba(255,255,255,0.4)', marginTop: '2px' }}>Download your comprehensive health data in standardized formats.</div>
           </div>
         </div>
-        <div style={{ display: 'flex', gap: '10px' }}>
+
+        <div style={{ display: 'flex', gap: '12px' }}>
           <button
             onClick={downloadHealthReport}
             style={{
-              padding: '8px 18px', background: 'var(--navy-800)', color: 'white',
-              border: 'none', borderRadius: 'var(--r-sm)', fontSize: '13px',
-              fontWeight: 500, cursor: 'pointer', fontFamily: 'var(--font-sans)',
-              transition: 'background 0.15s',
+              display: 'flex', alignItems: 'center', gap: '8px',
+              padding: '12px 24px', background: '#FFF', color: 'var(--navy-900)',
+              border: 'none', borderRadius: '12px', fontSize: '14px',
+              fontWeight: 700, cursor: 'pointer', transition: 'all 0.2s',
             }}
+            onMouseEnter={(e) => e.currentTarget.style.transform = 'translateY(-2px)'}
+            onMouseLeave={(e) => e.currentTarget.style.transform = 'translateY(0)'}
           >
-            Download JSON Report
+            <Download size={18} />
+            JSON Report
           </button>
           <button
             onClick={downloadFhir}
             style={{
-              padding: '8px 18px', background: 'transparent',
-              color: 'var(--blue-600)', border: '1px solid var(--blue-400)',
-              borderRadius: 'var(--r-sm)', fontSize: '13px', fontWeight: 500,
-              cursor: 'pointer', fontFamily: 'var(--font-sans)',
-              transition: 'all 0.15s',
+              display: 'flex', alignItems: 'center', gap: '8px',
+              padding: '12px 24px', background: 'rgba(255,255,255,0.05)',
+              color: '#FFF', border: '1px solid rgba(255,255,255,0.1)',
+              borderRadius: '12px', fontSize: '14px', fontWeight: 700,
+              cursor: 'pointer', transition: 'all 0.2s',
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = 'rgba(255,255,255,0.1)';
+              e.currentTarget.style.transform = 'translateY(-2px)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = 'rgba(255,255,255,0.05)';
+              e.currentTarget.style.transform = 'translateY(0)';
             }}
           >
-            Export FHIR Format
+            <Activity size={18} />
+            FHIR Export
           </button>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   )
 }
